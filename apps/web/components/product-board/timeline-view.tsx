@@ -4,14 +4,27 @@
  * See the LICENSE file for details.
  */
 
+import { Fragment } from "react";
+import type { CSSProperties } from "react";
 import { observer } from "mobx-react";
 // plane imports
 import { useTranslation } from "@plane/i18n";
 import type { TBoardField, TBoardProduct, TBoardState } from "@plane/types";
 import { cn } from "@plane/utils";
+// components
+import { ProductPriorityBadge } from "@/components/products/priority-badge";
 // local imports
-import { getDeadlineBarColor, groupBy, summarize, useDeadlineLabel } from "./board";
-import { useBoardFields, useFieldValue } from "./board-fields";
+import {
+  DEADLINE_FILLS,
+  DEADLINE_FILL_TEXT,
+  formatBoardDate,
+  getDeadlineBarColor,
+  groupBy,
+  summarize,
+  useDeadlineLabel,
+} from "./board";
+import { shortName, useBoardFields, useFieldValue } from "./board-fields";
+import { BoardDeadlineBadge } from "./deadline-badge";
 import type { TGrouping, TScale } from "./board";
 import type { TSave } from "./fields";
 import { ProductTimeline, ROW_HEIGHT } from "./timeline";
@@ -26,6 +39,56 @@ type Props = {
   save: TSave;
   onOpen: (product: TBoardProduct) => void;
 };
+
+// Group counters in the colors of "days to deadline": blue, yellow and red
+const COUNTER_STYLES: Record<"total" | "in_progress" | "at_risk" | "overdue", CSSProperties | undefined> = {
+  total: undefined,
+  in_progress: {
+    color: "var(--text-color-accent-primary)",
+    backgroundColor: "var(--background-color-accent-subtle)",
+  },
+  at_risk: { color: DEADLINE_FILL_TEXT, backgroundColor: DEADLINE_FILLS.soon },
+  overdue: { color: DEADLINE_FILL_TEXT, backgroundColor: DEADLINE_FILLS.overdue },
+};
+
+type TPreviewProps = { workspaceSlug: string; product: TBoardProduct };
+
+/** What the hovered bar is about, like the preview on the timeline of a project. Must be used in an observer. */
+const ProductPreview = observer(function ProductPreview({ workspaceSlug, product }: TPreviewProps) {
+  const { t, currentLocale } = useTranslation();
+  const names = useBoardNames(workspaceSlug);
+  const identifier =
+    product.project_identifier && product.sequence_id !== null
+      ? `${product.project_identifier}-${product.sequence_id}`
+      : null;
+  const date = (value: string | null) => (value ? formatBoardDate(value, currentLocale) : "—");
+  const rows: [string, React.ReactNode][] = [
+    [t("product.type"), names.type(product) || "—"],
+    [t("product.priority"), <ProductPriorityBadge key="priority" priority={product.priority} withLabel />],
+    [t("common.state"), product.state_name],
+    [t("start_date"), date(product.start_date)],
+    [t("due_date"), date(product.target_date)],
+    [t("product.deadline"), <BoardDeadlineBadge key="deadline" product={product} />],
+    [t("product.status_comment"), product.status_comment || "—"],
+  ];
+
+  return (
+    <div className="w-72 space-y-2 p-1" data-product-preview={product.id}>
+      <div>
+        <p className="text-caption-md-medium text-tertiary">{identifier ?? "—"}</p>
+        <p className="text-body-sm-medium break-words text-primary">{product.name}</p>
+      </div>
+      <dl className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1.5 text-caption-md-regular">
+        {rows.map(([label, value]) => (
+          <Fragment key={label}>
+            <dt className="text-tertiary">{label}</dt>
+            <dd className="min-w-0 break-words text-primary">{value}</dd>
+          </Fragment>
+        ))}
+      </dl>
+    </div>
+  );
+});
 
 // Fields sit in two columns of the label, which keeps its width; the name takes a whole line.
 const LINE_HEIGHT = 22;
@@ -65,9 +128,9 @@ export const BoardTimelineView = observer(function BoardTimelineView(props: Prop
       id,
       name: groupName(items[0]),
       summary: (
-        <span className="flex gap-3 text-caption-md-regular text-tertiary">
+        <span className="flex items-center gap-2 text-caption-md-regular text-tertiary">
           {(["total", "in_progress", "at_risk", "overdue"] as const).map((key) => (
-            <span key={key}>
+            <span key={key} className="rounded-sm px-1.5 py-0.5" style={COUNTER_STYLES[key]}>
               {key === "at_risk" ? t("product.indicators.at_risk") : t(`product.summary.${key}`)}: {summary[key]}
             </span>
           ))}
@@ -84,7 +147,13 @@ export const BoardTimelineView = observer(function BoardTimelineView(props: Prop
       onOpen={onOpen}
       canEdit={(product) => product.can_edit}
       // the whole bar in the color of "days to deadline", without the progress
-      getBar={(product) => ({ ...getDeadlineBarColor(product.deadline), label: deadlineLabel(product) })}
+      getBar={(product) => ({
+        ...getDeadlineBarColor(product.deadline),
+        textColor: DEADLINE_FILL_TEXT,
+        label: deadlineLabel(product),
+      })}
+      barText={(product) => shortName(product.name)}
+      renderPreview={(product) => <ProductPreview workspaceSlug={workspaceSlug} product={product} />}
       onMove={(product, edge, date) => void save(product, { [edge]: date })}
       rowHeight={labelHeight(fields)}
       renderLabel={(product) => (

@@ -6,11 +6,12 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent, ReactNode } from "react";
+import { Popover, PopoverContent, PopoverTrigger } from "@makeplane/propel/components/popover";
 // plane imports
 import { useTranslation } from "@plane/i18n";
 import { cn } from "@plane/utils";
 // local imports
-import { DAY_WIDTH, INDICATOR_COLORS, daysBetween, getPeriod, getTicks, moveEdge } from "./board";
+import { DAY_WIDTH, INDICATOR_COLORS, daysBetween, formatBoardDate, getPeriod, getTicks, moveEdge } from "./board";
 import type { TScale, TTimelineItem } from "./board";
 
 export type TTimelineGroup<T> = { id: string; name: ReactNode; summary?: ReactNode; items: T[] };
@@ -30,12 +31,19 @@ type Props<T> = {
    * Paints the whole bar in one color and names it, instead of the deadline indicator with the progress.
    * A color is a class or a CSS value.
    */
-  getBar?: (item: T) => { className?: string; color?: string; label: string };
+  getBar?: (item: T) => { className?: string; color?: string; isSolid?: boolean; textColor?: string; label: string };
+  /** Text written on the bar, cut to its width. */
+  barText?: (item: T) => string;
+  /** A card shown while the bar is hovered. */
+  renderPreview?: (item: T) => ReactNode;
   /** Height of the item rows, when their labels need more than the usual one. */
   rowHeight?: number;
 };
 
 export const LABEL_WIDTH = 360;
+// date chips next to a bar, in the theme of the reader
+const chipClassName =
+  "pointer-events-none absolute top-1/2 z-10 -translate-y-1/2 rounded-sm border border-subtle bg-surface-1 px-1.5 py-0.5 text-caption-sm-medium whitespace-nowrap text-primary shadow-raised-100";
 const GROUP_HEIGHT = 36;
 export const ROW_HEIGHT = 56;
 // Rows drawn beyond the visible ones. Hundreds of rows at once take seconds to draw.
@@ -54,11 +62,14 @@ export function ProductTimeline<T extends TTimelineItem>(props: Props<T>) {
     canEdit,
     onMove,
     getBar,
+    barText,
+    renderPreview,
     rowHeight = ROW_HEIGHT,
   } = props;
   // states
   const [collapsed, setCollapsed] = useState<string[]>([]);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [hoveredEnd, setHoveredEnd] = useState<string | null>(null);
   const [drag, setDrag] = useState<TDrag | null>(null);
   const [viewport, setViewport] = useState({ top: 0, height: 1000 });
   const dragStart = useRef(0);
@@ -120,14 +131,6 @@ export function ProductTimeline<T extends TTimelineItem>(props: Props<T>) {
     );
   };
 
-  const formatDate = (date: string) =>
-    new Date(`${date}T00:00:00Z`).toLocaleDateString(currentLocale, {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      timeZone: "UTC",
-    });
-
   const toggle = (id: string) =>
     setCollapsed((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]));
 
@@ -166,9 +169,52 @@ export function ProductTimeline<T extends TTimelineItem>(props: Props<T>) {
     if (!start || !end) return null;
     const isEditable = !!canEdit?.(item);
     const bar = getBar?.(item);
-    const isHovered = hoveredId === item.id;
+    // the start shows while the bar is hovered, the end while its right edge is
+    const isStartShown = hoveredId === item.id || (isDragged && drag.edge === "start_date");
+    const isEndShown = hoveredEnd === item.id || (isDragged && drag.edge === "target_date");
     const edgeClassName =
       "absolute inset-y-0 w-2 cursor-ew-resize touch-none rounded-sm opacity-0 group-hover:opacity-60 focus-visible:opacity-100 bg-inverse";
+    const leaveEnd = () => setHoveredEnd((current) => (current === item.id ? null : current));
+    const text = barText?.(item);
+
+    const barButton = (
+      <button
+        type="button"
+        onClick={() => onOpen?.(item)}
+        onFocus={() => setHoveredId(item.id)}
+        onBlur={() => setHoveredId((current) => (current === item.id ? null : current))}
+        aria-label={
+          bar
+            ? `${item.name}, ${start} – ${end}, ${bar.label}`
+            : `${item.name}, ${start} – ${end}, ${t(`product.indicators.${item.indicator}`)}, ${item.progress ?? 0}%`
+        }
+        className="relative flex size-full items-center overflow-hidden rounded-sm bg-layer-3 text-left"
+      >
+        {bar ? (
+          <span
+            className={cn("absolute inset-0", bar.className, { "opacity-30": !bar.isSolid })}
+            style={bar.color ? { backgroundColor: bar.color } : undefined}
+          />
+        ) : (
+          <>
+            <span className={cn("absolute inset-0 opacity-30", INDICATOR_COLORS[item.indicator])} />
+            <span
+              className={cn("absolute inset-y-0 left-0", INDICATOR_COLORS[item.indicator])}
+              style={{ width: `${item.progress ?? 0}%` }}
+            />
+          </>
+        )}
+        {text && (
+          <span
+            aria-hidden
+            className="relative min-w-0 truncate px-2 text-caption-sm-medium"
+            style={bar?.isSolid ? { color: bar.textColor } : undefined}
+          >
+            {text}
+          </span>
+        )}
+      </button>
+    );
 
     return (
       <div
@@ -176,55 +222,52 @@ export function ProductTimeline<T extends TTimelineItem>(props: Props<T>) {
         className="group absolute top-1/2 h-8 -translate-y-1/2"
         style={{ left: left(start), width: Math.max((daysBetween(start, end) + 1) * dayWidth, 6) }}
         onPointerEnter={() => setHoveredId(item.id)}
-        onPointerLeave={() => setHoveredId((current) => (current === item.id ? null : current))}
+        onPointerLeave={() => {
+          setHoveredId((current) => (current === item.id ? null : current));
+          leaveEnd();
+        }}
       >
-        <button
-          type="button"
-          onClick={() => onOpen?.(item)}
-          onFocus={() => setHoveredId(item.id)}
-          onBlur={() => setHoveredId((current) => (current === item.id ? null : current))}
-          aria-label={
-            bar
-              ? `${item.name}, ${start} – ${end}, ${bar.label}`
-              : `${item.name}, ${start} – ${end}, ${t(`product.indicators.${item.indicator}`)}, ${item.progress ?? 0}%`
-          }
-          className="relative block size-full overflow-hidden rounded-sm bg-layer-3"
-        >
-          {bar ? (
-            <span
-              className={cn("absolute inset-0 opacity-30", bar.className)}
-              style={bar.color ? { backgroundColor: bar.color } : undefined}
-            />
-          ) : (
-            <>
-              <span className={cn("absolute inset-0 opacity-30", INDICATOR_COLORS[item.indicator])} />
-              <span
-                className={cn("absolute inset-y-0 left-0", INDICATOR_COLORS[item.indicator])}
-                style={{ width: `${item.progress ?? 0}%` }}
-              />
-            </>
-          )}
-        </button>
+        {renderPreview ? (
+          <Popover>
+            <PopoverTrigger openOnHover delay={300} render={barButton} />
+            <PopoverContent side="bottom" align="start" sideOffset={8}>
+              {renderPreview(item)}
+            </PopoverContent>
+          </Popover>
+        ) : (
+          barButton
+        )}
         {isEditable && (
-          <>
-            <button
-              type="button"
-              aria-label={`${t("product_board.move_start")}: ${item.name}`}
-              className={cn(edgeClassName, "left-0")}
-              {...edgeProps(item, "start_date")}
-            />
+          <button
+            type="button"
+            aria-label={`${t("product_board.move_start")}: ${item.name}`}
+            className={cn(edgeClassName, "left-0")}
+            {...edgeProps(item, "start_date")}
+          />
+        )}
+        {/* the right edge shows the end date, and moves it when the product may be edited */}
+        <span
+          aria-hidden={!isEditable}
+          className="absolute inset-y-0 right-0 w-3"
+          onPointerEnter={() => setHoveredEnd(item.id)}
+          onPointerLeave={leaveEnd}
+        >
+          {isEditable && (
             <button
               type="button"
               aria-label={`${t("product_board.move_end")}: ${item.name}`}
               className={cn(edgeClassName, "right-0")}
+              onFocus={() => setHoveredEnd(item.id)}
+              onBlur={leaveEnd}
               {...edgeProps(item, "target_date")}
             />
-          </>
+          )}
+        </span>
+        {isStartShown && (
+          <span className={cn(chipClassName, "right-full mr-2")}>{formatBoardDate(start, currentLocale)}</span>
         )}
-        {(isDragged || isHovered) && (
-          <span className="pointer-events-none absolute -top-5 left-0 z-10 rounded-sm bg-inverse px-1 text-caption-sm-medium whitespace-nowrap text-inverse">
-            {formatDate(start)} – {formatDate(end)}
-          </span>
+        {isEndShown && (
+          <span className={cn(chipClassName, "left-full ml-2")}>{formatBoardDate(end, currentLocale)}</span>
         )}
       </div>
     );

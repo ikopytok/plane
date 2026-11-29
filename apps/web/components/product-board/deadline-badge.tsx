@@ -8,7 +8,13 @@ import { Badge } from "@makeplane/propel/components/badge";
 // plane imports
 import type { TBoardProduct } from "@plane/types";
 // local imports
-import { CLOSED_DEADLINE_COLORS, DEADLINE_VARIANTS, useDeadlineLabel } from "./board";
+import {
+  CLOSED_DEADLINE_COLORS,
+  DEADLINE_FILLS,
+  DEADLINE_FILL_TEXT,
+  DEADLINE_VARIANTS,
+  useDeadlineLabel,
+} from "./board";
 
 type Props = { product: Pick<TBoardProduct, "deadline" | "days_left" | "state_name"> };
 
@@ -27,5 +33,14 @@ export function BoardDeadlineBadge({ product }: Props) {
       </span>
     );
   }
+  if (deadline === "soon" || deadline === "overdue")
+    return (
+      <span
+        className="inline-flex h-5 max-w-full items-center truncate rounded-sm px-1.5 text-caption-md-regular"
+        style={{ color: DEADLINE_FILL_TEXT, backgroundColor: DEADLINE_FILLS[deadline] }}
+      >
+        {label}
+      </span>
+    );
   return <Badge size="xs" variant={DEADLINE_VARIANTS[deadline]} label={label} />;
 }
