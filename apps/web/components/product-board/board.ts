@@ -11,8 +11,13 @@ import type { TBoardDeadline, TBoardProduct, TProductIndicator, TStateGroups } f
 /** A group of settings above the board: a light grey ground with a slightly darker thin border. */
 export const BOARD_FRAME_CLASS = "rounded-lg border border-strong bg-layer-transparent-selected p-1";
 
-/** A chosen option inside a frame: a fill two tones darker than the frame, without a border. */
-export const BOARD_SELECTED_CLASS = "rounded-md border-transparent bg-layer-transparent-selected";
+/** Text of an option inside a frame: the chosen one in bold, the others regular and dark grey. */
+export const optionTextClass = (isSelected: boolean): string =>
+  isSelected ? "text-body-xs-semibold text-primary" : "text-body-xs-regular text-secondary";
+
+/** Filters of the first line; the others open with the arrow. */
+export const FIRST_LINE_FILTERS = ["team", "portfolio", "project", "type", "status", "deadline"] as const;
+export const MORE_FILTERS = ["priority", "owner"] as const;
 
 export const STATE_GROUPS: TStateGroups[] = ["backlog", "unstarted", "started", "completed", "cancelled"];
 

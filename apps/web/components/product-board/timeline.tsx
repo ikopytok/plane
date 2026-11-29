@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent, ReactNode } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@makeplane/propel/components/popover";
 // plane imports
@@ -36,7 +36,7 @@ type Props<T> = {
   barText?: (item: T) => string;
   /** A card shown while the bar is hovered. */
   renderPreview?: (item: T) => ReactNode;
-  /** Height of the item rows, when their labels need more than the usual one. */
+  /** The least height of an item row; a row grows with its label. */
   rowHeight?: number;
 };
 
@@ -69,7 +69,11 @@ export function ProductTimeline<T extends TTimelineItem>(props: Props<T>) {
   // states
   const [collapsed, setCollapsed] = useState<string[]>([]);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [hoveredStart, setHoveredStart] = useState<string | null>(null);
   const [hoveredEnd, setHoveredEnd] = useState<string | null>(null);
+  // heights of the labels as drawn: a row is as tall as its label, measured again whenever the label changes
+  const [labelHeights, setLabelHeights] = useState<Record<string, number>>({});
+  const labelObserver = useRef<ResizeObserver | null>(null);
   const [drag, setDrag] = useState<TDrag | null>(null);
   const [viewport, setViewport] = useState({ top: 0, height: 1000 });
   const dragStart = useRef(0);
@@ -85,7 +89,8 @@ export function ProductTimeline<T extends TTimelineItem>(props: Props<T>) {
   const left = (date: string) => daysBetween(from, date) * dayWidth;
   const todayLeft = left(today);
 
-  // every row has a known height, so its place is known without drawing the ones before it
+  // every row has a known height, so its place is known without drawing the ones before it;
+  // a row not drawn yet counts with the least height until it is measured
   type TRow = { key: string; top: number; height: number; group: TTimelineGroup<T>; item?: T };
   const rows: TRow[] = [];
   let totalHeight = 0;
@@ -95,7 +100,8 @@ export function ProductTimeline<T extends TTimelineItem>(props: Props<T>) {
   };
   for (const group of groups) {
     if (!isFlat) addRow(`group-${group.id}`, GROUP_HEIGHT, group);
-    if (!collapsed.includes(group.id)) for (const item of group.items) addRow(item.id, rowHeight, group, item);
+    if (!collapsed.includes(group.id))
+      for (const item of group.items) addRow(item.id, Math.max(rowHeight, labelHeights[item.id] ?? 0), group, item);
   }
   const visibleRows = rows.filter(
     (row) =>
@@ -103,6 +109,27 @@ export function ProductTimeline<T extends TTimelineItem>(props: Props<T>) {
       // the row being dragged must not disappear
       row.item?.id === drag?.id
   );
+
+  const observeLabel = useCallback((element: HTMLDivElement | null) => {
+    if (!element) return;
+    labelObserver.current ??= new ResizeObserver((entries) =>
+      setLabelHeights((current) => {
+        let next = current;
+        for (const entry of entries) {
+          const id = (entry.target as HTMLElement).dataset.labelFor;
+          const height = Math.ceil(entry.borderBoxSize[0]?.blockSize ?? entry.contentRect.height);
+          if (!id || current[id] === height) continue;
+          if (next === current) next = { ...current };
+          next[id] = height;
+        }
+        return next;
+      })
+    );
+    const observer = labelObserver.current;
+    observer.observe(element);
+    return () => observer.unobserve(element);
+  }, []);
+  useEffect(() => () => labelObserver.current?.disconnect(), []);
 
   useEffect(() => {
     const element = scrollRef.current;
@@ -170,10 +197,11 @@ export function ProductTimeline<T extends TTimelineItem>(props: Props<T>) {
     const isEditable = !!canEdit?.(item);
     const bar = getBar?.(item);
     // the start shows while the bar is hovered, the end while its right edge is
-    const isStartShown = hoveredId === item.id || (isDragged && drag.edge === "start_date");
+    const isStartShown = hoveredStart === item.id || (isDragged && drag.edge === "start_date");
     const isEndShown = hoveredEnd === item.id || (isDragged && drag.edge === "target_date");
     const edgeClassName =
       "absolute inset-y-0 w-2 cursor-ew-resize touch-none rounded-sm opacity-0 group-hover:opacity-60 focus-visible:opacity-100 bg-inverse";
+    const leaveStart = () => setHoveredStart((current) => (current === item.id ? null : current));
     const leaveEnd = () => setHoveredEnd((current) => (current === item.id ? null : current));
     const text = barText?.(item);
 
@@ -224,6 +252,7 @@ export function ProductTimeline<T extends TTimelineItem>(props: Props<T>) {
         onPointerEnter={() => setHoveredId(item.id)}
         onPointerLeave={() => {
           setHoveredId((current) => (current === item.id ? null : current));
+          leaveStart();
           leaveEnd();
         }}
       >
@@ -237,14 +266,24 @@ export function ProductTimeline<T extends TTimelineItem>(props: Props<T>) {
         ) : (
           barButton
         )}
-        {isEditable && (
-          <button
-            type="button"
-            aria-label={`${t("product_board.move_start")}: ${item.name}`}
-            className={cn(edgeClassName, "left-0")}
-            {...edgeProps(item, "start_date")}
-          />
-        )}
+        {/* the left edge shows the start date, and moves it when the product may be edited */}
+        <span
+          aria-hidden={!isEditable}
+          className="absolute inset-y-0 left-0 w-3"
+          onPointerEnter={() => setHoveredStart(item.id)}
+          onPointerLeave={leaveStart}
+        >
+          {isEditable && (
+            <button
+              type="button"
+              aria-label={`${t("product_board.move_start")}: ${item.name}`}
+              className={cn(edgeClassName, "left-0")}
+              onFocus={() => setHoveredStart(item.id)}
+              onBlur={leaveStart}
+              {...edgeProps(item, "start_date")}
+            />
+          )}
+        </span>
         {/* the right edge shows the end date, and moves it when the product may be edited */}
         <span
           aria-hidden={!isEditable}
@@ -319,15 +358,17 @@ export function ProductTimeline<T extends TTimelineItem>(props: Props<T>) {
         {visibleRows.map(({ key, top, height, group, item }) => (
           <div
             key={key}
-            className={cn("absolute left-0 flex border-b border-subtle", {
+            className={cn("absolute left-0 flex overflow-clip border-b border-subtle", {
               "bg-layer-transparent-hover": !!item && item.id === hoveredId,
             })}
             style={{ ...rowStyle, top, height }}
           >
             {item ? (
               <>
-                <div className={labelClassName} style={{ width: LABEL_WIDTH }}>
-                  {renderLabel(item)}
+                <div className={cn(labelClassName, "overflow-hidden")} style={{ width: LABEL_WIDTH }}>
+                  <div ref={observeLabel} data-label-for={item.id} className="w-full min-w-0 py-2">
+                    {renderLabel(item)}
+                  </div>
                 </div>
                 <div className="relative" style={{ width }}>
                   {renderBar(item)}

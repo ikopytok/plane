@@ -99,12 +99,17 @@ function Card(props: TCardProps) {
         if (!(event.target as HTMLElement).closest("a, button, input, select, textarea")) onOpen();
       }}
       className={cn(
-        "flex w-full cursor-pointer flex-wrap items-center gap-1.5 rounded-md border border-subtle bg-layer-2 p-2 text-left",
+        "flex w-full min-w-0 cursor-pointer flex-wrap items-center gap-1.5 overflow-hidden rounded-md border border-subtle bg-layer-2 p-2 text-left",
         { "cursor-grab": can_edit, "opacity-40": isDragging }
       )}
     >
       {fields.map((field) => (
-        <span key={field} className={cn("flex max-w-full min-w-0 items-center", { "w-full": field === "name" })}>
+        // everything stays inside the card: a field longer than the card is cut with an ellipsis
+        <span
+          key={field}
+          data-field={field}
+          className={cn("flex max-w-full min-w-0 items-center overflow-hidden", { "w-full": field === "name" })}
+        >
           {renderValue(field, product)}
         </span>
       ))}

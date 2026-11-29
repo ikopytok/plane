@@ -12,14 +12,15 @@ import { observer } from "mobx-react";
 import { Button } from "@makeplane/propel/components/button";
 import { Icon } from "@makeplane/propel/components/icon";
 import { IconButton } from "@makeplane/propel/components/icon-button";
-import { CloseOutline, DragDropOutline } from "@makeplane/propel/icons";
+import { Tooltip } from "@makeplane/propel/components/tooltip";
+import { CloseOutline, DragDropOutline, SettingsOutline } from "@makeplane/propel/icons";
 // plane imports
 import { useTranslation } from "@plane/i18n";
 import type { TBoardField, TBoardView } from "@plane/types";
 import { cn } from "@plane/utils";
 // local imports
 import { BOARD_FIELDS, useBoardFields, useFieldLabels } from "./board-fields";
-import { BOARD_FRAME_CLASS, BOARD_SELECTED_CLASS } from "./board";
+import { BOARD_FRAME_CLASS } from "./board";
 
 const frameClassName = "rounded-md border border-subtle bg-layer-transparent-hover p-2";
 
@@ -258,17 +259,19 @@ export function BoardFieldsButton({ workspaceSlug, view }: TButtonProps) {
   return (
     <>
       <div className={cn(BOARD_FRAME_CLASS, "flex items-center")}>
-        <span className={cn("flex rounded-md", { [BOARD_SELECTED_CLASS]: isOpen })}>
-          <Button
-            size="sm"
-            stretch="auto"
-            variant="ghost"
+        <Tooltip label={t("product_board.fields.settings")}>
+          {/* a bare gear: no ground of its own inside the frame */}
+          <button
+            type="button"
+            aria-label={t("product_board.fields.settings")}
             aria-expanded={isOpen}
             aria-haspopup="dialog"
-            label={t("product_board.fields.button")}
             onClick={() => setIsOpen((current) => !current)}
-          />
-        </span>
+            className="grid size-7 place-items-center rounded-md bg-transparent text-secondary hover:bg-layer-transparent-hover hover:text-primary focus-visible:ring-2 focus-visible:ring-accent-strong focus-visible:outline-none"
+          >
+            <SettingsOutline className="size-4" aria-hidden />
+          </button>
+        </Tooltip>
       </div>
       {/* a new window starts from the saved fields */}
       {isOpen && <FieldsPanel key={view} workspaceSlug={workspaceSlug} view={view} onClose={() => setIsOpen(false)} />}
