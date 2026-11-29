@@ -18,7 +18,7 @@ import { PageHead } from "@/components/core/page-title";
 // hooks
 import { useTeam } from "@/hooks/store/use-team";
 // local imports
-import { LIST_FILTERS, SCALES, matches } from "./board";
+import { BOARD_FRAME_CLASS, LIST_FILTERS, SCALES, matches } from "./board";
 import type { TBoardFilters, TGrouping, TScale } from "./board";
 import { BoardFilters } from "./filters";
 import { BoardKanbanView } from "./kanban-view";
@@ -44,7 +44,7 @@ type SwitchProps<T extends string> = {
 function OptionSwitch<T extends string>(props: SwitchProps<T>) {
   const { label, options, value, getLabel, onChange } = props;
   return (
-    <div role="group" aria-label={label} className="flex items-center gap-1">
+    <div role="group" aria-label={label} className={cn(BOARD_FRAME_CLASS, "flex items-center gap-1")}>
       {options.map((option) => (
         <Button
           key={option}
@@ -130,7 +130,7 @@ const Board = observer(function Board({ workspaceSlug, isEmbedded = false }: Boa
         save={save}
         onClose={() => update({ product: "" })}
       />
-      <div className="flex flex-wrap items-center gap-4">
+      <div className="flex flex-wrap items-center gap-3">
         <OptionSwitch
           label={t("product_board.view")}
           options={VIEWS}
@@ -138,6 +138,7 @@ const Board = observer(function Board({ workspaceSlug, isEmbedded = false }: Boa
           getLabel={(option) => t(`product_board.views.${option}`)}
           onChange={(option) => update({ view: option })}
         />
+        {/* reserved for a setting between the view and the period (requirement 11), not made yet */}
         {view === "timeline" && (
           <>
             <OptionSwitch

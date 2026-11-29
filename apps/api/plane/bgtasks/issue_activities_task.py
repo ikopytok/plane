@@ -629,6 +629,7 @@ def track_product(
     for key, field in (
         ("product_type_id", "product_type"),
         ("owner_id", "product_owner"),
+        ("priority", "product_priority"),
         ("manual_progress", "manual_progress"),
         ("status_comment", "status_comment"),
     ):

@@ -29,7 +29,7 @@ import { ProductIndicatorBadge } from "@/components/products/indicator-badge";
 import { useMember } from "@/hooks/store/use-member";
 import { useWorkspace } from "@/hooks/store/use-workspace";
 // local imports
-import { BoardCommentField, BoardDateField, BoardProgressField, BoardStateField } from "./fields";
+import { BoardCommentField, BoardDateField, BoardPriorityField, BoardProgressField, BoardStateField } from "./fields";
 import type { TSave } from "./fields";
 import { useBoardNames } from "./use-names";
 import { useBoardProduct } from "./use-board";
@@ -65,6 +65,10 @@ export const BoardPanel = observer(function BoardPanel(props: Props) {
     [
       t("due_date"),
       <BoardDateField key="end" product={product} save={save} field="target_date" className={fieldClassName} />,
+    ],
+    [
+      t("product.priority"),
+      <BoardPriorityField key="priority" product={product} save={save} className={fieldClassName} />,
     ],
     [
       t("common.state"),

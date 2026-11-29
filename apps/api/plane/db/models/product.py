@@ -46,6 +46,12 @@ class ProductType(BaseModel):
         ordering = ("sort_order", "created_at")
 
 
+class ProductPriority(models.TextChoices):
+    CRITICAL = "critical", "Critical"
+    HIGH = "high", "High"
+    BASE = "base", "Base"
+
+
 class ProductDetail(ProjectBaseModel):
     """
     The product part of a work item.
@@ -59,6 +65,7 @@ class ProductDetail(ProjectBaseModel):
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="owned_products", null=True
     )
+    priority = models.CharField(max_length=20, choices=ProductPriority.choices, default=ProductPriority.BASE)
     manual_progress = models.PositiveSmallIntegerField(
         null=True, blank=True, validators=[MinValueValidator(0), MaxValueValidator(100)]
     )

@@ -9,9 +9,10 @@ import { observer } from "mobx-react";
 import { useTranslation } from "@plane/i18n";
 import type { TBoardProduct } from "@plane/types";
 // components
+import { ProductPriorityBadge } from "@/components/products/priority-badge";
 import { ProductTypeBadge } from "@/components/products/type-badge";
 // local imports
-import { groupBy, summarize } from "./board";
+import { getDeadlineBarColor, groupBy, summarize, useDeadlineLabel } from "./board";
 import type { TGrouping, TScale } from "./board";
 import type { TSave } from "./fields";
 import { ProductTimeline } from "./timeline";
@@ -30,6 +31,7 @@ export const BoardTimelineView = observer(function BoardTimelineView(props: Prop
   const { workspaceSlug, products, scale, grouping, save, onOpen } = props;
   const { t } = useTranslation();
   const names = useBoardNames(workspaceSlug);
+  const deadlineLabel = useDeadlineLabel();
 
   const groupKey = (product: TBoardProduct) => {
     const parts = [product.team_id];
@@ -71,12 +73,15 @@ export const BoardTimelineView = observer(function BoardTimelineView(props: Prop
       scale={scale}
       onOpen={onOpen}
       canEdit={(product) => product.can_edit}
+      // the whole bar in the color of "days to deadline", without the progress
+      getBar={(product) => ({ ...getDeadlineBarColor(product.deadline), label: deadlineLabel(product) })}
       onMove={(product, edge, date) => void save(product, { [edge]: date })}
       renderLabel={(product) => (
         <button type="button" onClick={() => onOpen(product)} className="w-full min-w-0 space-y-1 text-left">
           <span className="block truncate text-body-xs-medium text-primary">{product.name}</span>
           <span className="flex min-w-0 items-center gap-2">
             <ProductTypeBadge type={names.typeOf(product)} useShortName className="shrink-0" />
+            <ProductPriorityBadge priority={product.priority} />
             <span className="truncate text-caption-sm-regular text-tertiary">{names.path(product)}</span>
           </span>
         </button>

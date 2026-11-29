@@ -21,6 +21,7 @@ from plane.db.models import (
     IssueActivity,
     ModuleIssue,
     ProductDetail,
+    ProductPriority,
     ProductType,
     Project,
     ProjectMember,
@@ -50,6 +51,7 @@ class ProductInputSerializer(serializers.Serializer):
         source="product_type", queryset=ProductType.objects.all(), required=False
     )
     owner_id = serializers.UUIDField(required=False)
+    priority = serializers.ChoiceField(choices=ProductPriority.choices, required=False)
     manual_progress = serializers.IntegerField(min_value=0, max_value=100, required=False, allow_null=True)
     status_comment = serializers.CharField(max_length=500, required=False, allow_blank=True)
 
@@ -308,6 +310,7 @@ def represent_product(issue, with_progress=True):
     data = {
         "product_type_id": str(detail.product_type_id),
         "owner_id": str(detail.owner_id) if detail.owner_id else None,
+        "priority": detail.priority,
         "manual_progress": detail.manual_progress,
         "status_comment": detail.status_comment,
         "status_comment_by": str(detail.status_comment_by_id) if detail.status_comment_by_id else None,

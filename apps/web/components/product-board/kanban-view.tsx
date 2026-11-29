@@ -22,10 +22,11 @@ import { useTranslation } from "@plane/i18n";
 import type { TBoardProduct, TBoardState, TProductType, TStateGroups } from "@plane/types";
 import { cn } from "@plane/utils";
 // components
-import { ProductIndicatorBadge } from "@/components/products/indicator-badge";
+import { ProductPriorityBadge } from "@/components/products/priority-badge";
 import { ProductTypeBadge } from "@/components/products/type-badge";
 // local imports
 import { STATE_GROUPS, groupBy } from "./board";
+import { BoardDeadlineBadge } from "./deadline-badge";
 import type { TSave } from "./fields";
 import { useBoardNames } from "./use-names";
 
@@ -96,11 +97,14 @@ function Card(props: TCardProps) {
       })}
     >
       <span className="block text-body-xs-medium text-primary">{product.name}</span>
-      {type && <ProductTypeBadge type={type} useShortName />}
+      <span className="flex flex-wrap items-center gap-1">
+        {type && <ProductTypeBadge type={type} useShortName />}
+        <ProductPriorityBadge priority={product.priority} />
+      </span>
       <span className="block truncate text-caption-sm-regular text-tertiary">{path}</span>
       <span className="flex items-center justify-between gap-2">
         <span className="truncate text-caption-sm-regular text-secondary">{product.state_name}</span>
-        <ProductIndicatorBadge indicator={product.indicator} />
+        <BoardDeadlineBadge product={product} />
       </span>
     </button>
   );

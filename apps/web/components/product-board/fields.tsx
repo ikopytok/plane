@@ -7,8 +7,10 @@
 import { useEffect, useState } from "react";
 // plane imports
 import { useTranslation } from "@plane/i18n";
-import type { TBoardChanges, TBoardProduct, TBoardState } from "@plane/types";
+import type { TBoardChanges, TBoardProduct, TBoardState, TProductPriority } from "@plane/types";
 import { cn } from "@plane/utils";
+// components
+import { PRIORITIES, ProductPriorityBadge } from "@/components/products/priority-badge";
 
 export type TSave = (
   product: TBoardProduct,
@@ -74,6 +76,28 @@ export function BoardStateField(props: Props & { states: TBoardState[] | undefin
       {states.map((state) => (
         <option key={state.id} value={state.id}>
           {state.name}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+export function BoardPriorityField(props: Props) {
+  const { product, save, className } = props;
+  const { t } = useTranslation();
+
+  if (!product.can_edit) return <ProductPriorityBadge priority={product.priority} />;
+
+  return (
+    <select
+      aria-label={`${t("product.priority")}: ${product.name}`}
+      className={cn(controlClassName, "min-w-32", className)}
+      value={product.priority}
+      onChange={(event) => void save(product, { priority: event.target.value as TProductPriority })}
+    >
+      {PRIORITIES.map((priority) => (
+        <option key={priority} value={priority}>
+          {t(`product.priorities.${priority}`)}
         </option>
       ))}
     </select>

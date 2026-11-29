@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { observer } from "mobx-react";
 import { InputField } from "@makeplane/propel/components/input-field";
 import { TextAreaField } from "@makeplane/propel/components/text-area-field";
-import { CubeOutline, UserOutline } from "@makeplane/propel/icons";
+import { CubeOutline, FlagOutline, UserOutline } from "@makeplane/propel/icons";
 // plane imports
 import { useTranslation } from "@plane/i18n";
 import type { TProductPayload } from "@plane/types";
@@ -20,6 +20,7 @@ import { MemberSelect } from "@/components/dropdowns/member/member-select";
 import { useMember } from "@/hooks/store/use-member";
 // local imports
 import { ProductIndicatorBadge } from "./indicator-badge";
+import { ProductPrioritySelect } from "./priority-select";
 import { ProductRequirementsLink } from "./requirements-link";
 import { ProductTypeSelect } from "./type-select";
 import { useProduct, useProductUpdate } from "./use-product";
@@ -86,6 +87,13 @@ export const ProductSection = observer(function ProductSection(props: Props) {
           />
           <ProductRequirementsLink workspaceSlug={workspaceSlug} productTypeId={product.product_type_id} />
         </div>
+      </SidebarPropertyListItem>
+      <SidebarPropertyListItem icon={FlagOutline} label={t("product.priority")}>
+        <ProductPrioritySelect
+          value={product.priority ?? "base"}
+          onChange={(priority) => void save({ priority })}
+          disabled={disabled}
+        />
       </SidebarPropertyListItem>
       <SidebarPropertyListItem icon={UserOutline} label={t("product.owner")}>
         <MemberSelect

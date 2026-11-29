@@ -11,6 +11,8 @@ export type TWorkItemKind = "task" | "product" | "meeting";
 
 export type TProductIndicator = "completed" | "cancelled" | "overdue" | "at_risk" | "not_started" | "on_track";
 
+export type TProductPriority = "critical" | "high" | "base";
+
 export type TProductType = {
   id: string;
   name: string;
@@ -28,6 +30,7 @@ export type TProductType = {
 export type TProductDetail = {
   product_type_id: string;
   owner_id: string | null;
+  priority: TProductPriority;
   manual_progress: number | null;
   status_comment: string;
   status_comment_by?: string | null;
@@ -41,7 +44,7 @@ export type TProductDetail = {
 };
 
 export type TProductPayload = Partial<
-  Pick<TProductDetail, "product_type_id" | "owner_id" | "manual_progress" | "status_comment">
+  Pick<TProductDetail, "product_type_id" | "owner_id" | "priority" | "manual_progress" | "status_comment">
 >;
 
 export type TProductListItem = {
@@ -58,6 +61,7 @@ export type TProductListItem = {
   target_date: string | null;
   product_type_id: string;
   owner_id: string | null;
+  priority: TProductPriority;
   manual_progress: number | null;
   status_comment: string;
   total_tasks: number;

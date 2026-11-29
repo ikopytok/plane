@@ -34,6 +34,7 @@ export const IssueProductActivity = observer(function IssueProductActivity(props
   const format = (value: string | null | undefined) => {
     if (!value) return "—";
     if (activity.field === "kind") return t(`product.kinds.${value}`);
+    if (activity.field === "product_priority") return t(`product.priorities.${value}`);
     if (activity.field === "meeting_time") return formatStoredTime(value, timeZone, currentLocale);
     return activity.field === "manual_progress" ? `${value}%` : value;
   };

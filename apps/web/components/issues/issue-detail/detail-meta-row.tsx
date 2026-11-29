@@ -69,19 +69,24 @@ export const IssueDetailMetaRow = observer(function IssueDetailMetaRow(props: Pr
           />
         </div>
 
-        <PropertyDivider />
+        {/* a product has a priority of its own, in the product section */}
+        {issue.kind !== "product" && (
+          <>
+            <PropertyDivider />
 
-        <div className="flex w-full items-center px-1">
-          <PrioritySelect
-            testId="work-item-priority-select"
-            value={issue.priority}
-            onChange={(val) => issueOperations.update(workspaceSlug, projectId, issueId, { priority: val })}
-            disabled={disabled}
-            className="w-full"
-            variant="select-ghost-lg"
-            tooltip
-          />
-        </div>
+            <div className="flex w-full items-center px-1">
+              <PrioritySelect
+                testId="work-item-priority-select"
+                value={issue.priority}
+                onChange={(val) => issueOperations.update(workspaceSlug, projectId, issueId, { priority: val })}
+                disabled={disabled}
+                className="w-full"
+                variant="select-ghost-lg"
+                tooltip
+              />
+            </div>
+          </>
+        )}
 
         <PropertyDivider />
 
