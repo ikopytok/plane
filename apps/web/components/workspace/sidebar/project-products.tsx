@@ -52,7 +52,7 @@ type TListProps = { projectId: string; parent: Omit<TTreeSelection, "href" | "is
 /** Products of one project, loaded when the list is first opened. Each one links to its work item page. */
 export const ProjectProducts = observer(function ProjectProducts({ projectId, parent }: TListProps) {
   const { workspaceSlug } = useParams();
-  const { select, isInChain, isLast } = useTreeSelection();
+  const { select, isLast } = useTreeSelection();
   const { t } = useTranslation();
   const slug = workspaceSlug?.toString() ?? "";
   const { data: products, isLoading } = useSWR(slug ? `SIDEBAR_PROJECT_PRODUCTS_${slug}_${projectId}` : null, () =>
@@ -74,7 +74,7 @@ export const ProjectProducts = observer(function ProjectProducts({ projectId, pa
               aria-current={isLast("product", product.id) ? "page" : undefined}
             >
               <KindIcon kind="product" />
-              <ListItemLabel render={<span className={treeLevelClass("product", isInChain("product", product.id))} />}>
+              <ListItemLabel render={<span className={treeLevelClass("product", isLast("product", product.id))} />}>
                 {product.name}
               </ListItemLabel>
             </ListItemLink>
