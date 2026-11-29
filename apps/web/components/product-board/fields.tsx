@@ -139,8 +139,9 @@ export function BoardProgressField(props: Props) {
   );
 }
 
-export function BoardCommentField(props: Props) {
-  const { product, save, className } = props;
+/** The status comment; in the table it grows to show the whole text. */
+export function BoardCommentField(props: Props & { isMultiline?: boolean }) {
+  const { product, save, className, isMultiline = false } = props;
   const { t } = useTranslation();
   const saved = product.status_comment ?? "";
   const [value, setValue] = useState(saved);
@@ -157,7 +158,12 @@ export function BoardCommentField(props: Props) {
       rows={1}
       maxLength={500}
       aria-label={`${t("product.status_comment")}: ${product.name}`}
-      className={cn(controlClassName, "min-w-48 resize-y py-1", className)}
+      className={cn(
+        controlClassName,
+        "min-w-48 py-1",
+        isMultiline ? "[field-sizing:content] h-auto resize-none whitespace-pre-wrap" : "resize-y",
+        className
+      )}
       value={value}
       disabled={!product.can_edit}
       onChange={(event) => setValue(event.target.value)}

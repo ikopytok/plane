@@ -8,14 +8,15 @@ import { Tooltip } from "@makeplane/propel/components/tooltip";
 // plane imports
 import { useTranslation } from "@plane/i18n";
 import type { TProductPriority } from "@plane/types";
+import { cn } from "@plane/utils";
 
 export const PRIORITIES: TProductPriority[] = ["critical", "high", "base"];
 
-// critical: red with "!", high: orange with an arrow up, base: blue with "="
+// critical: muted red with "!", high: muted amber with an arrow up, base: black with "="
 const PRIORITY_LOOK: Record<TProductPriority, { color: string; symbol: string }> = {
-  critical: { color: "#dc2626", symbol: "!" },
-  high: { color: "#ea580c", symbol: "↑" },
-  base: { color: "#2563eb", symbol: "=" },
+  critical: { color: "#c8473f", symbol: "!" },
+  high: { color: "#c49a2c", symbol: "↑" },
+  base: { color: "#1f1f1f", symbol: "=" },
 };
 
 /** A colored circle with a white symbol; the name of the priority is in its tooltip. */
@@ -30,7 +31,11 @@ export function ProductPriorityIcon({ priority }: { priority: TProductPriority }
         role="img"
         aria-label={name}
         data-priority={priority}
-        className="inline-grid size-4 shrink-0 place-items-center rounded-full text-[10px] leading-none font-bold text-white"
+        className={cn(
+          "inline-grid size-4 shrink-0 place-items-center rounded-full text-[10px] leading-none font-bold text-white",
+          // the black circle keeps its edge on a dark ground
+          { "dark:ring-1 dark:ring-white/50": priority === "base" }
+        )}
         style={{ backgroundColor: color }}
       >
         <span aria-hidden>{symbol}</span>

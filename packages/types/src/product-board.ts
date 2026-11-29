@@ -29,7 +29,6 @@ export type TBoardField =
   | "priority"
   | "link"
   | "indicator"
-  | "deadline"
   | "days_left";
 
 /** "Days to deadline" of a product on the board: from its dates only, finished products by their state. */

@@ -19,7 +19,7 @@ import type { TBoardField, TBoardView } from "@plane/types";
 import { cn } from "@plane/utils";
 // local imports
 import { BOARD_FIELDS, useBoardFields, useFieldLabels } from "./board-fields";
-import { BOARD_FRAME_CLASS } from "./board";
+import { BOARD_FRAME_CLASS, BOARD_SELECTED_CLASS } from "./board";
 
 const frameClassName = "rounded-md border border-subtle bg-layer-transparent-hover p-2";
 
@@ -258,15 +258,17 @@ export function BoardFieldsButton({ workspaceSlug, view }: TButtonProps) {
   return (
     <>
       <div className={cn(BOARD_FRAME_CLASS, "flex items-center")}>
-        <Button
-          size="sm"
-          stretch="auto"
-          variant={isOpen ? "secondary" : "ghost"}
-          aria-expanded={isOpen}
-          aria-haspopup="dialog"
-          label={t("product_board.fields.button")}
-          onClick={() => setIsOpen((current) => !current)}
-        />
+        <span className={cn("flex rounded-md", { [BOARD_SELECTED_CLASS]: isOpen })}>
+          <Button
+            size="sm"
+            stretch="auto"
+            variant="ghost"
+            aria-expanded={isOpen}
+            aria-haspopup="dialog"
+            label={t("product_board.fields.button")}
+            onClick={() => setIsOpen((current) => !current)}
+          />
+        </span>
       </div>
       {/* a new window starts from the saved fields */}
       {isOpen && <FieldsPanel key={view} workspaceSlug={workspaceSlug} view={view} onClose={() => setIsOpen(false)} />}

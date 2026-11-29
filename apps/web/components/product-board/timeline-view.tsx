@@ -5,7 +5,6 @@
  */
 
 import { Fragment } from "react";
-import type { CSSProperties } from "react";
 import { observer } from "mobx-react";
 // plane imports
 import { useTranslation } from "@plane/i18n";
@@ -14,17 +13,9 @@ import { cn } from "@plane/utils";
 // components
 import { ProductPriorityBadge } from "@/components/products/priority-badge";
 // local imports
-import {
-  DEADLINE_FILLS,
-  DEADLINE_FILL_TEXT,
-  formatBoardDate,
-  getDeadlineBarColor,
-  groupBy,
-  summarize,
-  useDeadlineLabel,
-} from "./board";
+import { DEADLINE_BAR_TEXT, formatBoardDate, getDeadlineBarColor, groupBy, useDeadlineLabel } from "./board";
 import { shortName, useBoardFields, useFieldValue } from "./board-fields";
-import { BoardDeadlineBadge } from "./deadline-badge";
+import { BoardDaysLeft } from "./deadline-badge";
 import type { TGrouping, TScale } from "./board";
 import type { TSave } from "./fields";
 import { ProductTimeline, ROW_HEIGHT } from "./timeline";
@@ -38,17 +29,6 @@ type Props = {
   grouping: TGrouping;
   save: TSave;
   onOpen: (product: TBoardProduct) => void;
-};
-
-// Group counters in the colors of "days to deadline": blue, yellow and red
-const COUNTER_STYLES: Record<"total" | "in_progress" | "at_risk" | "overdue", CSSProperties | undefined> = {
-  total: undefined,
-  in_progress: {
-    color: "var(--text-color-accent-primary)",
-    backgroundColor: "var(--background-color-accent-subtle)",
-  },
-  at_risk: { color: DEADLINE_FILL_TEXT, backgroundColor: DEADLINE_FILLS.soon },
-  overdue: { color: DEADLINE_FILL_TEXT, backgroundColor: DEADLINE_FILLS.overdue },
 };
 
 type TPreviewProps = { workspaceSlug: string; product: TBoardProduct };
@@ -68,7 +48,7 @@ const ProductPreview = observer(function ProductPreview({ workspaceSlug, product
     [t("common.state"), product.state_name],
     [t("start_date"), date(product.start_date)],
     [t("due_date"), date(product.target_date)],
-    [t("product.deadline"), <BoardDeadlineBadge key="deadline" product={product} />],
+    [t("product.deadline"), <BoardDaysLeft key="deadline" product={product} />],
     [t("product.status_comment"), product.status_comment || "—"],
   ];
 
@@ -122,23 +102,7 @@ export const BoardTimelineView = observer(function BoardTimelineView(props: Prop
     return parts.join(" / ");
   };
 
-  const groups = [...groupBy(products, groupKey)].map(([id, items]) => {
-    const summary = summarize(items);
-    return {
-      id,
-      name: groupName(items[0]),
-      summary: (
-        <span className="flex items-center gap-2 text-caption-md-regular text-tertiary">
-          {(["total", "in_progress", "at_risk", "overdue"] as const).map((key) => (
-            <span key={key} className="rounded-sm px-1.5 py-0.5" style={COUNTER_STYLES[key]}>
-              {key === "at_risk" ? t("product.indicators.at_risk") : t(`product.summary.${key}`)}: {summary[key]}
-            </span>
-          ))}
-        </span>
-      ),
-      items,
-    };
-  });
+  const groups = [...groupBy(products, groupKey)].map(([id, items]) => ({ id, name: groupName(items[0]), items }));
 
   return (
     <ProductTimeline
@@ -149,7 +113,7 @@ export const BoardTimelineView = observer(function BoardTimelineView(props: Prop
       // the whole bar in the color of "days to deadline", without the progress
       getBar={(product) => ({
         ...getDeadlineBarColor(product.deadline),
-        textColor: DEADLINE_FILL_TEXT,
+        textColor: DEADLINE_BAR_TEXT,
         label: deadlineLabel(product),
       })}
       barText={(product) => shortName(product.name)}
