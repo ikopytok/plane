@@ -113,7 +113,7 @@ export const BoardTableView = observer(function BoardTableView(props: Props) {
         {product.name}
       </button>
     ),
-    type: (product) => <ProductTypeBadge type={names.typeOf(product)} />,
+    type: (product) => <ProductTypeBadge type={names.typeOf(product)} useShortName />,
     owner: names.owner,
     start_date: (product) => <BoardDateField product={product} save={save} field="start_date" />,
     target_date: (product) => <BoardDateField product={product} save={save} field="target_date" />,

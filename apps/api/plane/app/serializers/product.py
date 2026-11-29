@@ -19,6 +19,7 @@ class ProductTypeSerializer(UniqueNameMixin, BaseSerializer):
         fields = [
             "id",
             "name",
+            "short_name",
             "logo_props",
             "color",
             "sort_order",
