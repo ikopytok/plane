@@ -20,6 +20,7 @@ import { useTeam } from "@/hooks/store/use-team";
 // local imports
 import { BOARD_FRAME_CLASS, LIST_FILTERS, SCALES, matches } from "./board";
 import type { TBoardFilters, TGrouping, TScale } from "./board";
+import { BoardFieldsButton } from "./board-fields-dialog";
 import { BoardFilters } from "./filters";
 import { BoardKanbanView } from "./kanban-view";
 import { BoardPanel } from "./panel";
@@ -138,7 +139,7 @@ const Board = observer(function Board({ workspaceSlug, isEmbedded = false }: Boa
           getLabel={(option) => t(`product_board.views.${option}`)}
           onChange={(option) => update({ view: option })}
         />
-        {/* reserved for a setting between the view and the period (requirement 11), not made yet */}
+        <BoardFieldsButton workspaceSlug={workspaceSlug} view={view} />
         {view === "timeline" && (
           <>
             <OptionSwitch
@@ -178,7 +179,7 @@ const Board = observer(function Board({ workspaceSlug, isEmbedded = false }: Boa
         {shown.length === 0 ? (
           <p className="text-body-sm-regular text-tertiary">{t("product.no_products")}</p>
         ) : view === "timeline" ? (
-          <BoardTimelineView {...common} scale={scale} grouping={grouping} />
+          <BoardTimelineView {...common} states={states} scale={scale} grouping={grouping} />
         ) : view === "table" ? (
           <BoardTableView {...common} states={states} />
         ) : (

@@ -200,6 +200,24 @@
     "team": "Team",
     "period_from": "Period from",
     "period_to": "Period to",
+    "fields": {
+      "button": "Fields",
+      "title": "Fields of the view: {view}",
+      "available": "Available fields",
+      "shown": "Shown fields",
+      "remove": "Remove {field}",
+      "drag": "Drag to reorder; Alt+↑ and Alt+↓ move the field",
+      "none": "All fields are shown",
+      "labels": {
+        "identifier": "ID",
+        "link": "Work item link",
+        "progress": "Progress, automatic",
+        "manual_progress": "Progress, manual",
+        "deadline": "Days to deadline (status)",
+        "days_left": "Days to deadline (number)",
+        "open": "Open the work item"
+      }
+    },
     "show_closed": "Show closed products",
     "deadline_ranges": {
       "passed": "Deadline passed",

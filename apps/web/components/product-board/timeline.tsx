@@ -31,18 +31,31 @@ type Props<T> = {
    * A color is a class or a CSS value.
    */
   getBar?: (item: T) => { className?: string; color?: string; label: string };
+  /** Height of the item rows, when their labels need more than the usual one. */
+  rowHeight?: number;
 };
 
-const LABEL_WIDTH = 360;
+export const LABEL_WIDTH = 360;
 const GROUP_HEIGHT = 36;
-const ROW_HEIGHT = 56;
+export const ROW_HEIGHT = 56;
 // Rows drawn beyond the visible ones. Hundreds of rows at once take seconds to draw.
 const OVERSCAN = 400;
 type TDrag = { id: string; edge: "start_date" | "target_date"; days: number };
 
 /** Bars between the dates of products. The edges move by dragging or with the arrow keys. */
 export function ProductTimeline<T extends TTimelineItem>(props: Props<T>) {
-  const { groups, scale, isFlat = false, className = "h-full", renderLabel, onOpen, canEdit, onMove, getBar } = props;
+  const {
+    groups,
+    scale,
+    isFlat = false,
+    className = "h-full",
+    renderLabel,
+    onOpen,
+    canEdit,
+    onMove,
+    getBar,
+    rowHeight = ROW_HEIGHT,
+  } = props;
   // states
   const [collapsed, setCollapsed] = useState<string[]>([]);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -71,7 +84,7 @@ export function ProductTimeline<T extends TTimelineItem>(props: Props<T>) {
   };
   for (const group of groups) {
     if (!isFlat) addRow(`group-${group.id}`, GROUP_HEIGHT, group);
-    if (!collapsed.includes(group.id)) for (const item of group.items) addRow(item.id, ROW_HEIGHT, group, item);
+    if (!collapsed.includes(group.id)) for (const item of group.items) addRow(item.id, rowHeight, group, item);
   }
   const visibleRows = rows.filter(
     (row) =>
@@ -159,7 +172,8 @@ export function ProductTimeline<T extends TTimelineItem>(props: Props<T>) {
 
     return (
       <div
-        className="group absolute inset-y-3"
+        // the same height in every row, however tall the label is
+        className="group absolute top-1/2 h-8 -translate-y-1/2"
         style={{ left: left(start), width: Math.max((daysBetween(start, end) + 1) * dayWidth, 6) }}
         onPointerEnter={() => setHoveredId(item.id)}
         onPointerLeave={() => setHoveredId((current) => (current === item.id ? null : current))}

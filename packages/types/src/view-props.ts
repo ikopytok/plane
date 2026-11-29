@@ -4,6 +4,7 @@
  * See the LICENSE file for details.
  */
 
+import type { TBoardField, TBoardView } from "./product-board";
 import type { IProjectMemberNavigationPreferences } from "./project";
 import type { TIssue } from "./issues/issue";
 import type { LOGICAL_OPERATOR, TSupportedOperators } from "./rich-filters";
@@ -218,6 +219,8 @@ export interface IWorkspaceUserPropertiesResponse extends IIssueFiltersResponse 
   navigation_project_limit?: number;
   navigation_control_preference?: "ACCORDION" | "TABBED";
   navigation_show_products?: boolean;
+  /** Fields of each view of the product board, in order; a missing view shows its default fields. */
+  product_board_fields?: Partial<Record<TBoardView, TBoardField[]>>;
   // Note: show_limited_projects is derived from navigation_project_limit (0 = false, >0 = true)
 }
 

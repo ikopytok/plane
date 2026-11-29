@@ -1,0 +1,299 @@
+/**
+ * Copyright (c) 2023-present Plane Software, Inc. and contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ * See the LICENSE file for details.
+ */
+
+import { useCallback } from "react";
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { LinkOutline } from "@makeplane/propel/icons";
+// plane imports
+import { setToast } from "@plane/blocks/toast";
+import { useTranslation } from "@plane/i18n";
+import type { TBoardField, TBoardProduct, TBoardState, TBoardView } from "@plane/types";
+// components
+import { ProductIndicatorBadge } from "@/components/products/indicator-badge";
+import { PRIORITIES, ProductPriorityBadge } from "@/components/products/priority-badge";
+import { ProductTypeBadge } from "@/components/products/type-badge";
+// hooks
+import { useWorkspace } from "@/hooks/store/use-workspace";
+// local imports
+import { INDICATORS, STATE_GROUPS } from "./board";
+import { BoardDeadlineBadge } from "./deadline-badge";
+import { BoardCommentField, BoardDateField, BoardProgressField, BoardStateField } from "./fields";
+import type { TSave } from "./fields";
+import { useBoardNames } from "./use-names";
+
+/** Every field a view may show, in the order the settings list them. */
+export const BOARD_FIELDS: TBoardField[] = [
+  "name",
+  "identifier",
+  "team",
+  "portfolio",
+  "project",
+  "type",
+  "owner",
+  "start_date",
+  "target_date",
+  "state",
+  "comment",
+  "progress",
+  "manual_progress",
+  "priority",
+  "link",
+  "indicator",
+  "deadline",
+  "days_left",
+];
+
+/** What each view shows until its reader changes it: what it showed before the setting, with the priority. */
+export const DEFAULT_BOARD_FIELDS: Record<TBoardView, TBoardField[]> = {
+  timeline: ["name", "type", "portfolio", "project", "priority"],
+  table: [
+    "team",
+    "portfolio",
+    "project",
+    "name",
+    "type",
+    "priority",
+    "owner",
+    "start_date",
+    "target_date",
+    "state",
+    "comment",
+    "progress",
+    "manual_progress",
+    "indicator",
+    "deadline",
+  ],
+  kanban: ["name", "type", "priority", "portfolio", "project", "state", "deadline"],
+};
+
+const NAME_LIMIT = 25;
+
+/** The name as the board shows it: at most 25 characters, longer ones cut to 22 and three dots. */
+export const shortName = (name: string): string =>
+  name.length > NAME_LIMIT ? `${name.slice(0, NAME_LIMIT - 3)}...` : name;
+
+/** Days to the end date, empty without one and for finished products. */
+export const daysLeftOf = (product: TBoardProduct): number | null =>
+  product.deadline === "completed" || product.deadline === "cancelled" ? null : product.days_left;
+
+/** Fields of a view as its reader set them, and the way to change them. Must be used in an observer. */
+export const useBoardFields = (workspaceSlug: string, view: TBoardView) => {
+  const { t } = useTranslation();
+  const { getProjectNavigationPreferences, updateProjectNavigationPreferences } = useWorkspace();
+  const stored = getProjectNavigationPreferences(workspaceSlug)?.product_board_fields;
+  const saved = stored?.[view]?.filter((field) => BOARD_FIELDS.includes(field));
+  // the name is always there, even in a setting saved by mistake without it
+  const fields = saved?.length
+    ? saved.includes("name")
+      ? saved
+      : ["name" as const, ...saved]
+    : DEFAULT_BOARD_FIELDS[view];
+
+  const save = useCallback(
+    async (next: TBoardField[]) => {
+      try {
+        await updateProjectNavigationPreferences(workspaceSlug, {
+          product_board_fields: { ...stored, [view]: next },
+        });
+      } catch {
+        setToast({ type: "error", title: t("toast.error"), message: t("something_went_wrong_please_try_again") });
+      }
+    },
+    [stored, t, updateProjectNavigationPreferences, view, workspaceSlug]
+  );
+
+  return { fields, save };
+};
+
+/** Names of the fields in the settings and as table headers. */
+export const useFieldLabels = (): Record<TBoardField, string> => {
+  const { t } = useTranslation();
+  return {
+    name: t("product.kinds.product"),
+    identifier: t("product_board.fields.labels.identifier"),
+    team: t("product_board.team"),
+    portfolio: t("team_structure.portfolio"),
+    project: t("common.project"),
+    type: t("product.type"),
+    owner: t("product.owner"),
+    start_date: t("start_date"),
+    target_date: t("due_date"),
+    state: t("common.state"),
+    comment: t("product.status_comment"),
+    progress: t("product_board.fields.labels.progress"),
+    manual_progress: t("product_board.fields.labels.manual_progress"),
+    priority: t("product.priority"),
+    link: t("product_board.fields.labels.link"),
+    indicator: t("product.indicator"),
+    deadline: t("product_board.fields.labels.deadline"),
+    days_left: t("product_board.fields.labels.days_left"),
+  };
+};
+
+type TValueProps = {
+  workspaceSlug: string;
+  states: Record<string, TBoardState[]>;
+  save: TSave;
+  onOpen: (product: TBoardProduct) => void;
+  /** The table edits the dates, the state, the comment and the manual progress in place. */
+  isEditable?: boolean;
+};
+
+const EMPTY = "—";
+
+/** One field of a product, the same in every view. Must be used in an observer. */
+export const useFieldValue = ({ workspaceSlug, states, save, onOpen, isEditable = false }: TValueProps) => {
+  const { t, currentLocale } = useTranslation();
+  const names = useBoardNames(workspaceSlug);
+  const labels = useFieldLabels();
+  const href = (product: TBoardProduct) =>
+    product.project_identifier && product.sequence_id !== null
+      ? `/${workspaceSlug}/browse/${product.project_identifier}-${product.sequence_id}/`
+      : null;
+  const text = (value: string | null | undefined) => (
+    <span className="truncate text-caption-md-regular text-secondary" title={value || undefined}>
+      {value || EMPTY}
+    </span>
+  );
+  const formatDate = (date: string | null) =>
+    date
+      ? new Date(`${date}T00:00:00Z`).toLocaleDateString(currentLocale, {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+          timeZone: "UTC",
+        })
+      : null;
+
+  return (field: TBoardField, product: TBoardProduct): ReactNode => {
+    const link = href(product);
+    switch (field) {
+      case "name":
+        return (
+          <button
+            type="button"
+            onClick={() => onOpen(product)}
+            title={product.name}
+            className="max-w-full truncate text-left text-body-xs-medium text-primary hover:underline"
+          >
+            {shortName(product.name)}
+          </button>
+        );
+      case "identifier": {
+        const identifier = link ? `${product.project_identifier}-${product.sequence_id}` : null;
+        return identifier && link ? (
+          <Link href={link} className="text-caption-md-medium whitespace-nowrap text-accent-primary hover:underline">
+            {identifier}
+          </Link>
+        ) : (
+          text(null)
+        );
+      }
+      case "link":
+        return link ? (
+          <Link
+            href={link}
+            aria-label={`${t("product_board.fields.labels.open")}: ${product.name}`}
+            title={t("product_board.fields.labels.open")}
+            className="inline-grid size-5 place-items-center rounded-sm text-accent-primary hover:bg-layer-transparent-hover"
+          >
+            <LinkOutline className="size-3.5" />
+          </Link>
+        ) : (
+          text(null)
+        );
+      case "team":
+        return text(names.team(product));
+      case "portfolio":
+        return text(product.is_limited ? t("product_board.closed_project") : names.portfolio(product));
+      case "project":
+        return text(product.is_limited ? t("product_board.closed_project") : names.project(product));
+      case "type":
+        return <ProductTypeBadge type={names.typeOf(product)} useShortName />;
+      case "owner":
+        return text(names.owner(product));
+      case "start_date":
+      case "target_date":
+        return isEditable ? (
+          <BoardDateField product={product} save={save} field={field} />
+        ) : (
+          text(formatDate(product[field]))
+        );
+      case "state":
+        return isEditable ? (
+          <BoardStateField product={product} save={save} states={states[product.project_id ?? ""]} />
+        ) : (
+          text(product.state_name)
+        );
+      case "comment":
+        return isEditable ? <BoardCommentField product={product} save={save} /> : text(product.status_comment);
+      case "progress":
+        return text(product.progress === null ? null : `${product.progress}%`);
+      case "manual_progress":
+        return isEditable ? (
+          <BoardProgressField product={product} save={save} className="min-w-16" />
+        ) : (
+          text(product.manual_progress === null ? null : `${product.manual_progress}%`)
+        );
+      case "priority":
+        return <ProductPriorityBadge priority={product.priority} />;
+      case "indicator":
+        return <ProductIndicatorBadge indicator={product.indicator} />;
+      case "deadline":
+        return <BoardDeadlineBadge product={product} />;
+      case "days_left": {
+        const days = daysLeftOf(product);
+        return (
+          <span
+            className="text-caption-md-medium text-secondary tabular-nums"
+            aria-label={days === null ? labels.days_left : `${labels.days_left}: ${days}`}
+          >
+            {days === null ? "" : days < 0 ? `−${-days}` : days}
+          </span>
+        );
+      }
+    }
+  };
+};
+
+/** Values to sort a column by. Must be used in an observer. */
+export const useFieldSortValue = (workspaceSlug: string) => {
+  const names = useBoardNames(workspaceSlug);
+  return (field: TBoardField, product: TBoardProduct): string | number => {
+    switch (field) {
+      case "name":
+        return product.name;
+      case "identifier":
+        return `${product.project_identifier ?? ""}-${String(product.sequence_id ?? 0).padStart(8, "0")}`;
+      case "link":
+        return product.sequence_id ?? 0;
+      case "start_date":
+      case "target_date":
+        return product[field] ?? "";
+      case "state":
+        return STATE_GROUPS.indexOf(product.state_group);
+      case "comment":
+        return product.status_comment ?? "";
+      case "progress":
+        return product.progress ?? -1;
+      case "manual_progress":
+        return product.manual_progress ?? -1;
+      case "priority":
+        return PRIORITIES.indexOf(product.priority);
+      case "indicator":
+        return INDICATORS.indexOf(product.indicator);
+      case "deadline":
+      case "days_left":
+        // finished products and the ones without an end date last
+        return daysLeftOf(product) ?? Number.MAX_SAFE_INTEGER;
+      case "type":
+        return names.type(product);
+      default:
+        return names[field](product);
+    }
+  };
+};

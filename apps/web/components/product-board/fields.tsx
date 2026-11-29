@@ -10,7 +10,7 @@ import { useTranslation } from "@plane/i18n";
 import type { TBoardChanges, TBoardProduct, TBoardState, TProductPriority } from "@plane/types";
 import { cn } from "@plane/utils";
 // components
-import { PRIORITIES, ProductPriorityBadge } from "@/components/products/priority-badge";
+import { PRIORITIES, ProductPriorityBadge, ProductPriorityIcon } from "@/components/products/priority-badge";
 
 export type TSave = (
   product: TBoardProduct,
@@ -86,21 +86,24 @@ export function BoardPriorityField(props: Props) {
   const { product, save, className } = props;
   const { t } = useTranslation();
 
-  if (!product.can_edit) return <ProductPriorityBadge priority={product.priority} />;
+  if (!product.can_edit) return <ProductPriorityBadge priority={product.priority} withLabel />;
 
   return (
-    <select
-      aria-label={`${t("product.priority")}: ${product.name}`}
-      className={cn(controlClassName, "min-w-32", className)}
-      value={product.priority}
-      onChange={(event) => void save(product, { priority: event.target.value as TProductPriority })}
-    >
-      {PRIORITIES.map((priority) => (
-        <option key={priority} value={priority}>
-          {t(`product.priorities.${priority}`)}
-        </option>
-      ))}
-    </select>
+    <span className="flex w-full items-center gap-1.5">
+      <ProductPriorityIcon priority={product.priority} />
+      <select
+        aria-label={`${t("product.priority")}: ${product.name}`}
+        className={cn(controlClassName, "min-w-32", className)}
+        value={product.priority}
+        onChange={(event) => void save(product, { priority: event.target.value as TProductPriority })}
+      >
+        {PRIORITIES.map((priority) => (
+          <option key={priority} value={priority}>
+            {t(`product.priorities.${priority}`)}
+          </option>
+        ))}
+      </select>
+    </span>
   );
 }
 

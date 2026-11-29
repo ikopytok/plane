@@ -19,14 +19,11 @@ import {
 } from "@makeplane/propel/components/dialog";
 // plane imports
 import { useTranslation } from "@plane/i18n";
-import type { TBoardProduct, TBoardState, TProductType, TStateGroups } from "@plane/types";
+import type { TBoardField, TBoardProduct, TBoardState, TStateGroups } from "@plane/types";
 import { cn } from "@plane/utils";
-// components
-import { ProductPriorityBadge } from "@/components/products/priority-badge";
-import { ProductTypeBadge } from "@/components/products/type-badge";
 // local imports
 import { STATE_GROUPS, groupBy } from "./board";
-import { BoardDeadlineBadge } from "./deadline-badge";
+import { useBoardFields, useFieldValue } from "./board-fields";
 import type { TSave } from "./fields";
 import { useBoardNames } from "./use-names";
 
@@ -68,11 +65,17 @@ function CardList({
 
 type TChoice = { product: TBoardProduct; options: TBoardState[] };
 
-type TCardProps = { product: TBoardProduct; type: TProductType | undefined; path: string; onOpen: () => void };
+type TCardProps = {
+  product: TBoardProduct;
+  fields: TBoardField[];
+  renderValue: (field: TBoardField, product: TBoardProduct) => React.ReactNode;
+  onOpen: () => void;
+};
 
+/** The fields the reader chose, in their order; the card grows with them. The name opens the panel. */
 function Card(props: TCardProps) {
-  const { product, type, path, onOpen } = props;
-  const ref = useRef<HTMLButtonElement | null>(null);
+  const { product, fields, renderValue, onOpen } = props;
+  const ref = useRef<HTMLDivElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const { id, team_id, can_edit } = product;
 
@@ -87,26 +90,25 @@ function Card(props: TCardProps) {
   }, [id, team_id, can_edit]);
 
   return (
-    <button
+    // the whole card opens the panel for a mouse; the name is the button for the keyboard
+    // oxlint-disable-next-line jsx_a11y/click-events-have-key-events, jsx_a11y/no-static-element-interactions
+    <div
       ref={ref}
-      type="button"
-      onClick={onOpen}
-      className={cn("w-full space-y-1 rounded-md border border-subtle bg-layer-2 p-2 text-left", {
-        "cursor-grab": can_edit,
-        "opacity-40": isDragging,
-      })}
+      data-product-card={id}
+      onClick={(event) => {
+        if (!(event.target as HTMLElement).closest("a, button, input, select, textarea")) onOpen();
+      }}
+      className={cn(
+        "flex w-full cursor-pointer flex-wrap items-center gap-1.5 rounded-md border border-subtle bg-layer-2 p-2 text-left",
+        { "cursor-grab": can_edit, "opacity-40": isDragging }
+      )}
     >
-      <span className="block text-body-xs-medium text-primary">{product.name}</span>
-      <span className="flex flex-wrap items-center gap-1">
-        {type && <ProductTypeBadge type={type} useShortName />}
-        <ProductPriorityBadge priority={product.priority} />
-      </span>
-      <span className="block truncate text-caption-sm-regular text-tertiary">{path}</span>
-      <span className="flex items-center justify-between gap-2">
-        <span className="truncate text-caption-sm-regular text-secondary">{product.state_name}</span>
-        <BoardDeadlineBadge product={product} />
-      </span>
-    </button>
+      {fields.map((field) => (
+        <span key={field} className={cn("flex max-w-full min-w-0 items-center", { "w-full": field === "name" })}>
+          {renderValue(field, product)}
+        </span>
+      ))}
+    </div>
   );
 }
 
@@ -159,6 +161,8 @@ export const BoardKanbanView = observer(function BoardKanbanView(props: Props) {
   const [choice, setChoice] = useState<TChoice | null>(null);
   const { t } = useTranslation();
   const names = useBoardNames(workspaceSlug);
+  const { fields } = useBoardFields(workspaceSlug, "kanban");
+  const renderValue = useFieldValue({ workspaceSlug, states, save, onOpen });
 
   const find = (id: string) => products.find((product) => product.id === id);
   const optionsOf = (product: TBoardProduct, group: TStateGroups) =>
@@ -235,8 +239,8 @@ export const BoardKanbanView = observer(function BoardKanbanView(props: Props) {
                     <Card
                       key={product.id}
                       product={product}
-                      type={names.typeOf(product)}
-                      path={names.path(product)}
+                      fields={fields}
+                      renderValue={renderValue}
                       onOpen={() => onOpen(product)}
                     />
                   )}
