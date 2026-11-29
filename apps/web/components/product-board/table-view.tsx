@@ -12,10 +12,12 @@ import { useTranslation } from "@plane/i18n";
 import type { TBoardProduct, TBoardState } from "@plane/types";
 // components
 import { ProductIndicatorBadge } from "@/components/products/indicator-badge";
+import { PRIORITIES, ProductPriorityBadge } from "@/components/products/priority-badge";
 import { ProductTypeBadge } from "@/components/products/type-badge";
 import { DataTable } from "@/components/common/data-table";
 // local imports
 import { INDICATORS, STATE_GROUPS } from "./board";
+import { BoardDeadlineBadge } from "./deadline-badge";
 import { BoardCommentField, BoardDateField, BoardProgressField, BoardStateField } from "./fields";
 import type { TSave } from "./fields";
 import { useBoardNames } from "./use-names";
@@ -37,6 +39,7 @@ type TColumn =
   | "project"
   | "name"
   | "type"
+  | "priority"
   | "owner"
   | "start_date"
   | "target_date"
@@ -44,7 +47,8 @@ type TColumn =
   | "comment"
   | "progress"
   | "manual"
-  | "indicator";
+  | "indicator"
+  | "deadline";
 
 export const BoardTableView = observer(function BoardTableView(props: Props) {
   const { workspaceSlug, products, states, save, onOpen } = props;
@@ -73,6 +77,13 @@ export const BoardTableView = observer(function BoardTableView(props: Props) {
         return product.manual_progress ?? -1;
       case "indicator":
         return INDICATORS.indexOf(product.indicator);
+      case "priority":
+        return PRIORITIES.indexOf(product.priority);
+      case "deadline":
+        // finished products and the ones without an end date last
+        return product.days_left === null || product.deadline === "completed" || product.deadline === "cancelled"
+          ? Number.MAX_SAFE_INTEGER
+          : product.days_left;
       default:
         return names[column](product);
     }
@@ -94,6 +105,7 @@ export const BoardTableView = observer(function BoardTableView(props: Props) {
     project: t("common.project"),
     name: t("product.kinds.product"),
     type: t("product.type"),
+    priority: t("product.priority"),
     owner: t("product.owner"),
     start_date: t("start_date"),
     target_date: t("due_date"),
@@ -102,6 +114,7 @@ export const BoardTableView = observer(function BoardTableView(props: Props) {
     progress: t("product.progress"),
     manual: t("product.manual_progress"),
     indicator: t("product.indicator"),
+    deadline: t("product.deadline"),
   };
 
   const render: Record<TColumn, (product: TBoardProduct) => React.ReactNode> = {
@@ -114,6 +127,7 @@ export const BoardTableView = observer(function BoardTableView(props: Props) {
       </button>
     ),
     type: (product) => <ProductTypeBadge type={names.typeOf(product)} useShortName />,
+    priority: (product) => <ProductPriorityBadge priority={product.priority} />,
     owner: names.owner,
     start_date: (product) => <BoardDateField product={product} save={save} field="start_date" />,
     target_date: (product) => <BoardDateField product={product} save={save} field="target_date" />,
@@ -122,6 +136,7 @@ export const BoardTableView = observer(function BoardTableView(props: Props) {
     progress: (product) => (product.progress === null ? "—" : `${product.progress}%`),
     manual: (product) => <BoardProgressField product={product} save={save} className="min-w-16" />,
     indicator: (product) => <ProductIndicatorBadge indicator={product.indicator} />,
+    deadline: (product) => <BoardDeadlineBadge product={product} />,
   };
 
   const columns = (Object.keys(labels) as TColumn[]).map((column) => ({

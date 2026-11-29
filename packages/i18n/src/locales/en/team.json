@@ -114,6 +114,18 @@
       "not_started": "Not started",
       "on_track": "On track"
     },
+    "priority": "Priority",
+    "priorities": {
+      "critical": "Critical",
+      "high": "High",
+      "base": "Base"
+    },
+    "deadline": "Days to deadline",
+    "deadline_states": {
+      "not_started": "not started",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "overdue": "overdue {count, plural, one {# day} other {# days}}"
+    },
     "summary": {
       "total": "Total",
       "in_progress": "In progress",
@@ -124,6 +136,7 @@
       "kind": "Kind",
       "product_type": "Product type",
       "product_owner": "Owner",
+      "product_priority": "Priority",
       "manual_progress": "Manual progress",
       "status_comment": "Status comment"
     },
@@ -187,7 +200,12 @@
     "team": "Team",
     "period_from": "Period from",
     "period_to": "Period to",
-    "show_closed": "Show closed projects",
+    "show_closed": "Show closed products",
+    "deadline_ranges": {
+      "passed": "Deadline passed",
+      "over_week": "More than a week",
+      "under_week": "Less than a week"
+    },
     "show_old": "Show finished over 90 days ago",
     "reset": "Reset",
     "shown": "Shown: {shown} of {total}",

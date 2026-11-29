@@ -5,7 +5,11 @@
  */
 
 import { sortBy } from "lodash-es";
-import type { TBoardProduct, TProductIndicator, TStateGroups } from "@plane/types";
+import { useTranslation } from "@plane/i18n";
+import type { TBoardDeadline, TBoardProduct, TProductIndicator, TStateGroups } from "@plane/types";
+
+/** A group of settings above the board: a light grey ground with a slightly darker thin border. */
+export const BOARD_FRAME_CLASS = "rounded-lg border border-subtle bg-layer-transparent-hover p-1";
 
 export const STATE_GROUPS: TStateGroups[] = ["backlog", "unstarted", "started", "completed", "cancelled"];
 
@@ -27,8 +31,69 @@ export const INDICATOR_COLORS: Record<TProductIndicator, string> = {
   on_track: "bg-accent-primary",
 };
 
+// "Days to deadline": the open states as badges and bars, in the colors of the deadline indicator
+export const DEADLINE_VARIANTS = {
+  not_started: "grey",
+  soon: "warning",
+  on_track: "brand",
+  overdue: "danger",
+} as const satisfies Record<Exclude<TBoardDeadline, "completed" | "cancelled">, string>;
+
+/** Finished products: dark grey and grey-burgundy. */
+export const CLOSED_DEADLINE_COLORS = { completed: "#4b5563", cancelled: "#8b4f5c" } as const;
+
+/** Color of a whole bar on the timeline, the same as an indicator bar at 0 %. */
+export const getDeadlineBarColor = (deadline: TBoardDeadline): { className?: string; color?: string } => {
+  switch (deadline) {
+    case "completed":
+    case "cancelled":
+      return { color: CLOSED_DEADLINE_COLORS[deadline] };
+    case "soon":
+      return { className: INDICATOR_COLORS.at_risk };
+    default:
+      return { className: INDICATOR_COLORS[deadline] };
+  }
+};
+
+/** Text of "days to deadline": the name of the state for a finished product. */
+export const useDeadlineLabel = () => {
+  const { t } = useTranslation();
+  return (product: Pick<TBoardProduct, "deadline" | "days_left" | "state_name">): string => {
+    const days = product.days_left ?? 0;
+    switch (product.deadline) {
+      case "completed":
+      case "cancelled":
+        return product.state_name;
+      case "not_started":
+        return t("product.deadline_states.not_started");
+      case "overdue":
+        return t("product.deadline_states.overdue", { count: -days });
+      default:
+        return t("product.deadline_states.days", { count: days });
+    }
+  };
+};
+
+/** Ranges of the days left to the end date. A product without an end date is in none of them. */
+export const DEADLINE_RANGES = ["passed", "under_week", "over_week"] as const;
+const rangeOf = (daysLeft: number | null): string | null => {
+  if (daysLeft === null) return null;
+  if (daysLeft < 0) return "passed";
+  return daysLeft <= 7 ? "under_week" : "over_week";
+};
+
 /** Filters as the address of the page keeps them. */
-export const LIST_FILTERS = ["team", "portfolio", "project", "type", "status", "indicator", "owner"] as const;
+export const LIST_FILTERS = [
+  "team",
+  "portfolio",
+  "project",
+  "type",
+  "status",
+  "indicator",
+  "priority",
+  "deadline",
+  "owner",
+] as const;
 export type TListFilter = (typeof LIST_FILTERS)[number];
 export type TBoardFilters = Record<TListFilter, string[]> & { from: string; to: string };
 
@@ -46,6 +111,10 @@ const valueOf = (product: TBoardProduct, filter: TListFilter): string | null => 
       return product.state_group;
     case "indicator":
       return product.indicator;
+    case "priority":
+      return product.priority;
+    case "deadline":
+      return rangeOf(product.days_left);
     case "owner":
       return product.owner_id;
   }
@@ -61,11 +130,12 @@ export const matches = (product: TBoardProduct, filters: TBoardFilters): boolean
   (!filters.from || !product.target_date || product.target_date >= filters.from) &&
   (!filters.to || !product.start_date || product.start_date <= filters.to);
 
-export const summarize = (products: Pick<TBoardProduct, "state_group" | "indicator">[]) => ({
+/** Counts of a group by "days to deadline": blue, yellow and red. Not started and finished products count in total only. */
+export const summarize = (products: Pick<TBoardProduct, "deadline">[]) => ({
   total: products.length,
-  in_progress: products.filter((product) => product.state_group === "started").length,
-  at_risk: products.filter((product) => product.indicator === "at_risk").length,
-  overdue: products.filter((product) => product.indicator === "overdue").length,
+  in_progress: products.filter((product) => product.deadline === "on_track").length,
+  at_risk: products.filter((product) => product.deadline === "soon").length,
+  overdue: products.filter((product) => product.deadline === "overdue").length,
 });
 
 export type TGrouping = "team" | "portfolio" | "project";

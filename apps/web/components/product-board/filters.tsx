@@ -12,8 +12,11 @@ import { Switch } from "@makeplane/propel/components/switch";
 import { Select } from "@plane/blocks/select";
 import { useTranslation } from "@plane/i18n";
 import type { TBoardProduct } from "@plane/types";
+import { cn } from "@plane/utils";
+// components
+import { PRIORITIES } from "@/components/products/priority-badge";
 // local imports
-import { INDICATORS, LIST_FILTERS, STATE_GROUPS } from "./board";
+import { BOARD_FRAME_CLASS, DEADLINE_RANGES, INDICATORS, LIST_FILTERS, STATE_GROUPS } from "./board";
 import type { TBoardFilters, TListFilter } from "./board";
 import { useBoardNames } from "./use-names";
 
@@ -56,6 +59,8 @@ export const BoardFilters = observer(function BoardFilters(props: Props) {
     type: collect((product) => product.product_type_id, names.type),
     status: STATE_GROUPS.map((id) => ({ id, name: t(`workspace_projects.state.${id}`) })),
     indicator: INDICATORS.map((id) => ({ id, name: t(`product.indicators.${id}`) })),
+    priority: PRIORITIES.map((id) => ({ id, name: t(`product.priorities.${id}`) })),
+    deadline: DEADLINE_RANGES.map((id) => ({ id, name: t(`product_board.deadline_ranges.${id}`) })),
     owner: collect((product) => product.owner_id, names.owner),
   };
   const labels: Record<TListFilter, string> = {
@@ -65,13 +70,15 @@ export const BoardFilters = observer(function BoardFilters(props: Props) {
     type: t("product.type"),
     status: t("common.state"),
     indicator: t("product.indicator"),
+    priority: t("product.priority"),
+    deadline: t("product.deadline"),
     owner: t("product.owner"),
   };
   const isFiltered =
     LIST_FILTERS.some((filter) => filters[filter].length) || filters.from || filters.to || isClosedShown || isOldShown;
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className={cn(BOARD_FRAME_CLASS, "flex flex-wrap items-center gap-2")}>
       {LIST_FILTERS.map((filter) => (
         <Select<TOption>
           key={filter}

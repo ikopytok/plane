@@ -131,6 +131,19 @@ class TestCreate:
         detail = call(s.member, "get", f"{s.url}/issues/{response.data['id']}/").data
         assert detail["kind"] == "product"
         assert detail["product"]["calculated_progress"] is None
+        # the priority is base unless given
+        assert detail["product"]["priority"] == "base"
+
+    def test_priority(self, s):
+        body = {**s.body, "product": {**s.body["product"], "priority": "critical"}}
+        response = call(s.member, "post", f"{s.url}/issues/", body)
+        assert response.status_code == 201 and response.data["product"]["priority"] == "critical"
+        product = Issue.objects.get(pk=response.data["id"])
+        assert patch(s, product, {"product": {"priority": "high"}}).status_code == 204
+        assert ProductDetail.objects.get(issue=product).priority == "high"
+        for wrong in ("urgent", None, ""):
+            assert patch(s, product, {"product": {"priority": wrong}}).status_code == 400
+        assert ProductDetail.objects.get(issue=product).priority == "high"
 
     @pytest.mark.parametrize("change,field", BAD)
     @pytest.mark.parametrize("api", ["url", "v1"])
@@ -273,10 +286,13 @@ class TestUpdate:
 
     def test_history(self, s):
         product = create(s)
-        current = '{"kind": "product", "product": {"manual_progress": 0, "product_type_id": "%s"}}' % s.type.id
+        current = (
+            '{"kind": "product", "product": {"manual_progress": 0, "priority": "base", "product_type_id": "%s"}}'
+            % s.type.id
+        )
         issue_activity(
             type="issue.activity.updated",
-            requested_data='{"product": {"manual_progress": 5, "status_comment": "Hi"}}',
+            requested_data='{"product": {"manual_progress": 5, "status_comment": "Hi", "priority": "high"}}',
             current_instance=current,
             issue_id=str(product.id),
             actor_id=str(s.member.id),
@@ -284,7 +300,11 @@ class TestUpdate:
             epoch=1,
         )
         fields = IssueActivity.objects.filter(issue=product).values_list("field", "old_value", "new_value")
-        assert set(fields) == {("manual_progress", "0", "5"), ("status_comment", "", "Hi")}
+        assert set(fields) == {
+            ("manual_progress", "0", "5"),
+            ("status_comment", "", "Hi"),
+            ("product_priority", "base", "high"),
+        }
 
 
 @pytest.mark.contract

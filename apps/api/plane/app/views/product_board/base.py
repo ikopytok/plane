@@ -25,8 +25,8 @@ from plane.utils.product_board import BoardReader, board_products, product_conte
 PAGE_SIZE = 500
 
 # Field of the request -> where its current value is on the board.
-EDITABLE = ("start_date", "target_date", "state_id", "manual_progress", "status_comment")
-DETAIL_FIELDS = ("manual_progress", "status_comment")
+EDITABLE = ("start_date", "target_date", "state_id", "priority", "manual_progress", "status_comment")
+DETAIL_FIELDS = ("priority", "manual_progress", "status_comment")
 
 
 def is_true(value):

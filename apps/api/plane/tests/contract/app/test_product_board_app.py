@@ -35,6 +35,7 @@ from plane.db.models import (
     Workspace,
     WorkspaceMember,
 )
+from plane.utils.product_board import deadline_of
 from plane.utils.work_item_types import get_product_work_item_type
 
 ADMIN, MEMBER, GUEST = 20, 15, 5
@@ -180,8 +181,8 @@ class TestAccess:
 @pytest.mark.django_db
 class TestContent:
     def test_row(self, s):
-        (row,) = board(s, s.manager)
-        assert row["id"] == s.product.id and row["team_id"] == s.team.id
+        row = next(row for row in board(s, s.manager) if row["id"] == s.product.id)
+        assert row["team_id"] == s.team.id and row["priority"] == "base"
         assert row["portfolio_id"] == s.portfolio.id and row["project_name"] == "open"
         assert row["can_edit"] and not row["can_open"] and not row["is_closed"]
 
@@ -202,24 +203,35 @@ class TestContent:
             Team.objects.filter(pk=s.management.pk).update(kind="regular")
             Team.objects.filter(pk=s.team.pk).update(kind="management")
         user = s.root
-        assert board(s, user, "?include_old=1") == []
+        assert s.product.id not in {row["id"] for row in board(s, user, "?include_closed=1&include_old=1")}
         assert call(user, "get", f"{s.url}{s.product.id}/").status_code == 404
         assert patch(s, s.product, {"manual_progress": 1}, user, manual_progress=None).status_code == 404
 
     def test_tasks_and_former_products_are_not_on_it(self, s):
         Issue.objects.create(project=s.project, workspace=s.ws, name="Task", state=s.project.board_states["backlog"])
         Issue.objects.filter(pk=s.product.pk).update(type=None)
-        assert board(s, s.manager) == []
+        assert [row["id"] for row in board(s, s.manager)] == [s.secret.id]
 
-    def test_ninety_days(self, s):
+    def test_closed_products_and_ninety_days(self, s):
         now = timezone.now()
-        old = make_product(s, s.project, "old", "cancelled", closed_at=now - timedelta(days=90, minutes=1))
-        fresh = make_product(s, s.project, "fresh", "completed", closed_at=now - timedelta(days=89, hours=23))
+        old = make_product(s, s.project, "old", "cancelled", closed_at=now - timedelta(days=91))
+        fresh = make_product(s, s.project, "fresh", "completed", closed_at=now - timedelta(days=89))
         # Reopened long ago: the state decides.
         open_again = make_product(s, s.project, "again", "started", closed_at=now - timedelta(days=200))
-        ids = {row["id"] for row in board(s, s.manager)}
-        assert ids == {s.product.id, fresh.id, open_again.id}
-        assert old.id in {row["id"] for row in board(s, s.manager, "?include_old=1")}
+        # Finished without a recorded moment: the end date counts.
+        undated_old = make_product(s, s.project, "undated old", "completed")
+        undated_fresh = make_product(s, s.project, "undated fresh", "completed")
+        Issue.objects.filter(pk=undated_old.pk).update(target_date=(now - timedelta(days=100)).date())
+        Issue.objects.filter(pk=undated_fresh.pk).update(target_date=(now - timedelta(days=10)).date())
+        ProductDetail.objects.filter(issue__in=[undated_old, undated_fresh]).update(closed_at=None)
+
+        def ids(query=""):
+            return {row["id"] for row in board(s, s.manager, query)}
+
+        # finished products only with the switch; products of closed projects always
+        assert ids() == {s.product.id, open_again.id, s.secret.id}
+        assert ids("?include_closed=1") == ids() | {fresh.id, undated_fresh.id}
+        assert ids("?include_closed=1&include_old=1") == ids("?include_closed=1") | {old.id, undated_old.id}
 
     def test_detail(self, s):
         Issue.objects.create(
@@ -235,6 +247,7 @@ class TestContent:
         assert set(call(s.root, "get", f"{s.url}states/").data) == {str(s.project.id), str(s.closed.id)}
 
     def test_query_count_and_paging(self, s):
+        Issue.objects.filter(pk=s.secret.pk).update(type=None)
         for index in range(4):
             make_product(s, s.project, f"P{index}")
         with CaptureQueriesContext(connection) as few:
@@ -262,8 +275,8 @@ class TestContent:
 @pytest.mark.contract
 @pytest.mark.django_db
 class TestClosedProjects:
-    def test_hidden_by_default(self, s):
-        assert s.secret.id not in {row["id"] for row in board(s, s.root)}
+    def test_shown_by_default(self, s):
+        assert s.secret.id in {row["id"] for row in board(s, s.root)}
 
     def test_limited(self, s):
         row = next(row for row in board(s, s.manager, "?include_closed=1") if row["id"] == s.secret.id)
@@ -303,6 +316,7 @@ class TestEdit:
             ("start_date", "2026-11-02", "2026-11-01"),
             ("target_date", "2026-12-30", "2026-12-31"),
             ("state_id", str(done.id), str(s.project.board_states["backlog"].id)),
+            ("priority", "critical", "base"),
             ("manual_progress", 0, None),
             ("manual_progress", None, 0),
             ("status_comment", "Waiting", ""),
@@ -316,7 +330,7 @@ class TestEdit:
 
     @pytest.mark.parametrize(
         "field",
-        ["name", "owner_id", "product", "kind", "type", "parent_id", "priority", "project_id", "description_html"],
+        ["name", "owner_id", "product", "kind", "type", "parent_id", "project_id", "description_html"],
     )
     def test_other_fields(self, s, field):
         for data in ({field: "x"}, {field: "x", "manual_progress": 1}):
@@ -336,10 +350,12 @@ class TestEdit:
             {"manual_progress": 101},
             {"manual_progress": -1},
             {"status_comment": "x" * 501},
+            {"priority": "urgent"},
+            {"priority": None},
         ],
     )
     def test_bad_values(self, s, data):
-        row = board(s, s.manager)[0]
+        row = next(row for row in board(s, s.manager) if row["id"] == s.product.id)
         field = next(iter(data))
         assert patch(s, s.product, data, **{field: row[field]}).status_code == 400
 
@@ -406,3 +422,41 @@ class TestEdit:
             patch(s, s.product, {"manual_progress": 500}, manual_progress=None)
             patch(s, s.product, {"manual_progress": 5}, manual_progress=1)
         assert not activity.called and not IssueSubscriber.objects.filter(issue=s.product).exists()
+
+
+@pytest.mark.contract
+@pytest.mark.django_db
+class TestDeadline:
+    @pytest.mark.parametrize(
+        "group, start, end, expected",
+        [
+            ("started", "2026-11-01", "2026-12-08", (7, "soon")),
+            ("started", "2026-11-01", "2026-12-01", (0, "soon")),
+            ("started", "2026-11-01", "2026-12-09", (8, "on_track")),
+            ("started", "2026-11-01", "2026-11-30", (-1, "overdue")),
+            ("backlog", "2026-12-01", "2026-12-20", (19, "on_track")),
+            ("backlog", "2026-12-02", "2026-12-20", (19, "not_started")),
+            ("backlog", None, None, (None, "not_started")),
+            ("backlog", None, "2026-12-03", (2, "soon")),
+            ("completed", "2026-11-01", "2026-11-20", (-11, "completed")),
+            ("cancelled", None, None, (None, "cancelled")),
+        ],
+    )
+    def test_deadline_of(self, group, start, end, expected):
+        from datetime import date
+
+        def day(value):
+            return date.fromisoformat(value) if value else None
+
+        assert deadline_of(group, day(start), day(end), date(2026, 12, 1)) == expected
+
+    def test_on_the_board(self, s):
+        today = timezone.now().date()
+        Issue.objects.filter(pk=s.product.pk).update(
+            start_date=today - timedelta(days=3), target_date=today + timedelta(days=5)
+        )
+        row = next(row for row in board(s, s.manager) if row["id"] == s.product.id)
+        assert row["days_left"] == 5 and row["deadline"] == "soon"
+        # what a reader of a closed project sees
+        secret = next(row for row in board(s, s.manager) if row["id"] == s.secret.id)
+        assert secret["is_limited"] and secret["deadline"] and secret["priority"] == "base"

@@ -114,6 +114,18 @@
       "not_started": "Не начат",
       "on_track": "В срок"
     },
+    "priority": "Приоритет",
+    "priorities": {
+      "critical": "Критический",
+      "high": "Высокий",
+      "base": "Базовый"
+    },
+    "deadline": "Дней до дедлайна",
+    "deadline_states": {
+      "not_started": "не начат",
+      "days": "{count} дн.",
+      "overdue": "просрочено {count} дн."
+    },
     "summary": {
       "total": "Всего",
       "in_progress": "В работе",
@@ -124,6 +136,7 @@
       "kind": "Вид записи",
       "product_type": "Тип продукта",
       "product_owner": "Ответственный",
+      "product_priority": "Приоритет",
       "manual_progress": "Ручной процент",
       "status_comment": "Комментарий к статусу"
     },
@@ -187,7 +200,12 @@
     "team": "Команда",
     "period_from": "Период с",
     "period_to": "Период по",
-    "show_closed": "Показать закрытые проекты",
+    "show_closed": "Показать закрытые продукты",
+    "deadline_ranges": {
+      "passed": "Дедлайн прошёл",
+      "over_week": "Больше недели",
+      "under_week": "Меньше недели"
+    },
     "show_old": "Показать завершённые более 90 дней назад",
     "reset": "Сбросить",
     "shown": "Показано: {shown} из {total}",

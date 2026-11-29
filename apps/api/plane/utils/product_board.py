@@ -8,17 +8,20 @@
 from datetime import timedelta
 
 # Django imports
-from django.db.models import Q
+from django.db.models import DateField, Q
+from django.db.models.functions import Cast, Coalesce
 from django.utils import timezone
 
 # Module imports
 from plane.db.models import Issue, ProjectMember, TeamKind
 from plane.utils.meetings import list_meetings
-from plane.utils.product_progress import product_rows
+from plane.utils.product_progress import project_today, product_rows
 from plane.utils.products import CLOSED_GROUPS, MEMBER_ROLE, PRODUCT
 
 # Finished products leave the board after this time.
 CLOSED_DAYS = 90
+# "Days to deadline" turns from blue to yellow at this many days left.
+SOON_DAYS = 7
 
 # What a reader without access to a closed project may know about its product. The team is needed
 # to place the product on the board; the rest of the structure stays hidden.
@@ -34,11 +37,40 @@ CLOSED_FIELDS = (
     "state_group",
     "progress",
     "indicator",
+    "priority",
+    "days_left",
+    "deadline",
 )
 
 
+def deadline_of(state_group, start_date, target_date, today):
+    """
+    Days to the deadline and the state of a product on the board, from its dates only.
+
+    Unlike the deadline indicator, the progress and the tasks do not count.
+    """
+    days_left = (target_date - today).days if target_date is not None else None
+    if state_group in CLOSED_GROUPS:
+        state = state_group
+    elif days_left is None or (start_date is not None and start_date > today):
+        state = "not_started"
+    elif days_left < 0:
+        state = "overdue"
+    elif days_left <= SOON_DAYS:
+        state = "soon"
+    else:
+        state = "on_track"
+    return days_left, state
+
+
 def board_products(slug, include_closed=False, include_old=True):
-    """Products on the board: active projects in active portfolios of active regular teams."""
+    """
+    Products on the board: active projects in active portfolios of active regular teams.
+
+    Finished products (completed or cancelled) are shown with include_closed; with include_old also the ones
+    finished more than CLOSED_DAYS ago. A product finished without a recorded moment counts from its end date.
+    Products of closed projects are always there; a reader without access sees only CLOSED_FIELDS of them.
+    """
     products = Issue.issue_objects.filter(
         workspace__slug=slug,
         type__kind=PRODUCT,
@@ -51,11 +83,13 @@ def board_products(slug, include_closed=False, include_old=True):
         project__portfolio__team__kind=TeamKind.REGULAR,
     )
     if not include_closed:
-        products = products.exclude(project__network=0)
-    if not include_old:
-        products = products.exclude(
+        products = products.exclude(state__group__in=CLOSED_GROUPS)
+    elif not include_old:
+        products = products.annotate(
+            finished_on=Coalesce(Cast("product_detail__closed_at", DateField()), "target_date")
+        ).exclude(
             state__group__in=CLOSED_GROUPS,
-            product_detail__closed_at__lt=timezone.now() - timedelta(days=CLOSED_DAYS),
+            finished_on__lt=(timezone.now() - timedelta(days=CLOSED_DAYS)).date(),
         )
     return products
 
@@ -93,8 +127,13 @@ class BoardReader:
 
     def _item(self, row, item):
         is_closed = row["project__network"] == 0
+        days_left, deadline = deadline_of(
+            item["state_group"], item["start_date"], item["target_date"], project_today(row["project__timezone"])
+        )
         item = {
             **item,
+            "days_left": days_left,
+            "deadline": deadline,
             "team_id": row["project__portfolio__team_id"],
             "project_name": row["project__name"],
             "status_comment_by": row["product_detail__status_comment_by_id"],

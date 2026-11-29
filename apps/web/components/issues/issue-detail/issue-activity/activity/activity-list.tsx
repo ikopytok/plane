@@ -92,6 +92,7 @@ export const IssueActivityItem = observer(function IssueActivityItem(props: TIss
     case "kind":
     case "product_type":
     case "product_owner":
+    case "product_priority":
     case "manual_progress":
     case "status_comment":
     case "participants":

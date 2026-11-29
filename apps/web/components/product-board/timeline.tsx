@@ -26,6 +26,11 @@ type Props<T> = {
   onOpen?: (item: T) => void;
   canEdit?: (item: T) => boolean;
   onMove?: (item: T, edge: "start_date" | "target_date", date: string) => void;
+  /**
+   * Paints the whole bar in one color and names it, instead of the deadline indicator with the progress.
+   * A color is a class or a CSS value.
+   */
+  getBar?: (item: T) => { className?: string; color?: string; label: string };
 };
 
 const LABEL_WIDTH = 360;
@@ -37,9 +42,10 @@ type TDrag = { id: string; edge: "start_date" | "target_date"; days: number };
 
 /** Bars between the dates of products. The edges move by dragging or with the arrow keys. */
 export function ProductTimeline<T extends TTimelineItem>(props: Props<T>) {
-  const { groups, scale, isFlat = false, className = "h-full", renderLabel, onOpen, canEdit, onMove } = props;
+  const { groups, scale, isFlat = false, className = "h-full", renderLabel, onOpen, canEdit, onMove, getBar } = props;
   // states
   const [collapsed, setCollapsed] = useState<string[]>([]);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [drag, setDrag] = useState<TDrag | null>(null);
   const [viewport, setViewport] = useState({ top: 0, height: 1000 });
   const dragStart = useRef(0);
@@ -101,6 +107,14 @@ export function ProductTimeline<T extends TTimelineItem>(props: Props<T>) {
     );
   };
 
+  const formatDate = (date: string) =>
+    new Date(`${date}T00:00:00Z`).toLocaleDateString(currentLocale, {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+
   const toggle = (id: string) =>
     setCollapsed((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]));
 
@@ -138,6 +152,8 @@ export function ProductTimeline<T extends TTimelineItem>(props: Props<T>) {
     const end = isDragged && drag.edge === "target_date" ? moveEdge(item, "target_date", drag.days) : item.target_date;
     if (!start || !end) return null;
     const isEditable = !!canEdit?.(item);
+    const bar = getBar?.(item);
+    const isHovered = hoveredId === item.id;
     const edgeClassName =
       "absolute inset-y-0 w-2 cursor-ew-resize touch-none rounded-sm opacity-0 group-hover:opacity-60 focus-visible:opacity-100 bg-inverse";
 
@@ -145,18 +161,35 @@ export function ProductTimeline<T extends TTimelineItem>(props: Props<T>) {
       <div
         className="group absolute inset-y-3"
         style={{ left: left(start), width: Math.max((daysBetween(start, end) + 1) * dayWidth, 6) }}
+        onPointerEnter={() => setHoveredId(item.id)}
+        onPointerLeave={() => setHoveredId((current) => (current === item.id ? null : current))}
       >
         <button
           type="button"
           onClick={() => onOpen?.(item)}
-          aria-label={`${item.name}, ${start} – ${end}, ${t(`product.indicators.${item.indicator}`)}, ${item.progress ?? 0}%`}
+          onFocus={() => setHoveredId(item.id)}
+          onBlur={() => setHoveredId((current) => (current === item.id ? null : current))}
+          aria-label={
+            bar
+              ? `${item.name}, ${start} – ${end}, ${bar.label}`
+              : `${item.name}, ${start} – ${end}, ${t(`product.indicators.${item.indicator}`)}, ${item.progress ?? 0}%`
+          }
           className="relative block size-full overflow-hidden rounded-sm bg-layer-3"
         >
-          <span className={cn("absolute inset-0 opacity-30", INDICATOR_COLORS[item.indicator])} />
-          <span
-            className={cn("absolute inset-y-0 left-0", INDICATOR_COLORS[item.indicator])}
-            style={{ width: `${item.progress ?? 0}%` }}
-          />
+          {bar ? (
+            <span
+              className={cn("absolute inset-0 opacity-30", bar.className)}
+              style={bar.color ? { backgroundColor: bar.color } : undefined}
+            />
+          ) : (
+            <>
+              <span className={cn("absolute inset-0 opacity-30", INDICATOR_COLORS[item.indicator])} />
+              <span
+                className={cn("absolute inset-y-0 left-0", INDICATOR_COLORS[item.indicator])}
+                style={{ width: `${item.progress ?? 0}%` }}
+              />
+            </>
+          )}
         </button>
         {isEditable && (
           <>
@@ -174,9 +207,9 @@ export function ProductTimeline<T extends TTimelineItem>(props: Props<T>) {
             />
           </>
         )}
-        {isDragged && (
+        {(isDragged || isHovered) && (
           <span className="pointer-events-none absolute -top-5 left-0 z-10 rounded-sm bg-inverse px-1 text-caption-sm-medium whitespace-nowrap text-inverse">
-            {start} – {end}
+            {formatDate(start)} – {formatDate(end)}
           </span>
         )}
       </div>
@@ -227,7 +260,13 @@ export function ProductTimeline<T extends TTimelineItem>(props: Props<T>) {
           title={t("product_board.today")}
         />
         {visibleRows.map(({ key, top, height, group, item }) => (
-          <div key={key} className="absolute left-0 flex border-b border-subtle" style={{ ...rowStyle, top, height }}>
+          <div
+            key={key}
+            className={cn("absolute left-0 flex border-b border-subtle", {
+              "bg-layer-transparent-hover": !!item && item.id === hoveredId,
+            })}
+            style={{ ...rowStyle, top, height }}
+          >
             {item ? (
               <>
                 <div className={labelClassName} style={{ width: LABEL_WIDTH }}>

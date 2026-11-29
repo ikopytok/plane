@@ -5,8 +5,11 @@
  */
 
 import type { TMeetingListItem } from "./meeting";
-import type { TProductIndicator } from "./product";
+import type { TProductIndicator, TProductPriority } from "./product";
 import type { TStateGroups } from "./state";
+
+/** "Days to deadline" of a product on the board: from its dates only, finished products by their state. */
+export type TBoardDeadline = "not_started" | "soon" | "on_track" | "overdue" | "completed" | "cancelled";
 
 /** A product on the board. In a closed project without access only the plain fields are given. */
 export type TBoardProduct = {
@@ -21,6 +24,10 @@ export type TBoardProduct = {
   state_group: TStateGroups;
   progress: number | null;
   indicator: TProductIndicator;
+  priority: TProductPriority;
+  /** Days from today to the end date, negative once it passed; null without an end date. */
+  days_left: number | null;
+  deadline: TBoardDeadline;
   is_closed: boolean;
   is_limited: boolean;
   can_edit: boolean;
@@ -42,7 +49,7 @@ export type TBoardProduct = {
 };
 
 export type TBoardChanges = Partial<
-  Pick<TBoardProduct, "start_date" | "target_date" | "state_id" | "manual_progress" | "status_comment">
+  Pick<TBoardProduct, "start_date" | "target_date" | "state_id" | "priority" | "manual_progress" | "status_comment">
 >;
 
 export type TBoardState = { id: string; name: string; group: TStateGroups; color: string };
