@@ -16,7 +16,7 @@ import { cn } from "@plane/utils";
 // components
 import { PRIORITIES } from "@/components/products/priority-badge";
 // local imports
-import { BOARD_FRAME_CLASS, DEADLINE_RANGES, INDICATORS, LIST_FILTERS, STATE_GROUPS } from "./board";
+import { BOARD_FRAME_CLASS, DEADLINE_RANGES, LIST_FILTERS, STATE_GROUPS } from "./board";
 import type { TBoardFilters, TListFilter } from "./board";
 import { useBoardNames } from "./use-names";
 
@@ -58,7 +58,6 @@ export const BoardFilters = observer(function BoardFilters(props: Props) {
     project: collect((product) => product.project_id, names.project),
     type: collect((product) => product.product_type_id, names.type),
     status: STATE_GROUPS.map((id) => ({ id, name: t(`workspace_projects.state.${id}`) })),
-    indicator: INDICATORS.map((id) => ({ id, name: t(`product.indicators.${id}`) })),
     priority: PRIORITIES.map((id) => ({ id, name: t(`product.priorities.${id}`) })),
     deadline: DEADLINE_RANGES.map((id) => ({ id, name: t(`product_board.deadline_ranges.${id}`) })),
     owner: collect((product) => product.owner_id, names.owner),
@@ -69,7 +68,6 @@ export const BoardFilters = observer(function BoardFilters(props: Props) {
     project: t("common.project"),
     type: t("product.type"),
     status: t("common.state"),
-    indicator: t("product.indicator"),
     priority: t("product.priority"),
     deadline: t("product.deadline"),
     owner: t("product.owner"),

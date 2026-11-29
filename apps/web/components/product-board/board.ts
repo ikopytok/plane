@@ -9,7 +9,7 @@ import { useTranslation } from "@plane/i18n";
 import type { TBoardDeadline, TBoardProduct, TProductIndicator, TStateGroups } from "@plane/types";
 
 /** A group of settings above the board: a light grey ground with a slightly darker thin border. */
-export const BOARD_FRAME_CLASS = "rounded-lg border border-subtle bg-layer-transparent-hover p-1";
+export const BOARD_FRAME_CLASS = "rounded-lg border border-strong bg-layer-transparent-selected p-1";
 
 export const STATE_GROUPS: TStateGroups[] = ["backlog", "unstarted", "started", "completed", "cancelled"];
 
@@ -39,20 +39,41 @@ export const DEADLINE_VARIANTS = {
   overdue: "danger",
 } as const satisfies Record<Exclude<TBoardDeadline, "completed" | "cancelled">, string>;
 
+/** Yellow and red of "days to deadline", with dark grey text in either theme. */
+export const DEADLINE_FILLS = { soon: "#ffdd80", overdue: "#de8383" } as const;
+export const DEADLINE_FILL_TEXT = "#374151";
+
 /** Finished products: dark grey and grey-burgundy. */
 export const CLOSED_DEADLINE_COLORS = { completed: "#4b5563", cancelled: "#8b4f5c" } as const;
 
-/** Color of a whole bar on the timeline, the same as an indicator bar at 0 %. */
-export const getDeadlineBarColor = (deadline: TBoardDeadline): { className?: string; color?: string } => {
+/**
+ * Color of a whole bar on the timeline. Blue and grey are an indicator bar at 0 %; yellow and red are given
+ * colors, painted as they are.
+ */
+export const getDeadlineBarColor = (
+  deadline: TBoardDeadline
+): { className?: string; color?: string; isSolid?: boolean } => {
   switch (deadline) {
     case "completed":
     case "cancelled":
       return { color: CLOSED_DEADLINE_COLORS[deadline] };
     case "soon":
-      return { className: INDICATOR_COLORS.at_risk };
+    case "overdue":
+      return { color: DEADLINE_FILLS[deadline], isSolid: true };
     default:
       return { className: INDICATOR_COLORS[deadline] };
   }
+};
+
+// Russian months as in "26 ноя 2026": the first three letters of the genitive name
+const RUSSIAN_MONTHS = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
+
+/** A date in the language of the reader: "26 ноя 2026", "Nov 26, 2026". */
+export const formatBoardDate = (date: string, locale: string): string => {
+  const value = new Date(`${date}T00:00:00Z`);
+  if (locale.startsWith("ru"))
+    return `${value.getUTCDate()} ${RUSSIAN_MONTHS[value.getUTCMonth()]} ${value.getUTCFullYear()}`;
+  return value.toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 };
 
 /** Text of "days to deadline": the name of the state for a finished product. */
@@ -89,7 +110,6 @@ export const LIST_FILTERS = [
   "project",
   "type",
   "status",
-  "indicator",
   "priority",
   "deadline",
   "owner",
@@ -109,8 +129,6 @@ const valueOf = (product: TBoardProduct, filter: TListFilter): string | null => 
       return product.product_type_id;
     case "status":
       return product.state_group;
-    case "indicator":
-      return product.indicator;
     case "priority":
       return product.priority;
     case "deadline":
