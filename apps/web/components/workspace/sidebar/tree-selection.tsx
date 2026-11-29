@@ -24,9 +24,7 @@ export type TTreeNodeKind = "team" | "portfolio" | "board" | "project" | "produc
 
 type TTreeSelectionContext = {
   select: (selection: TTreeSelection) => void;
-  /** The node is on the clicked path: shown in bold. */
-  isInChain: (kind: TTreeNodeKind, id?: string) => boolean;
-  /** The node is the one that was clicked: shown with the selected background. */
+  /** The node is the one that was clicked: shown in bold with the selected background. */
   isLast: (kind: TTreeNodeKind, id?: string) => boolean;
 };
 
@@ -62,7 +60,6 @@ const readStored = (): TTreeSelection | null => {
 
 const TreeSelectionContext = createContext<TTreeSelectionContext>({
   select: () => {},
-  isInChain: () => false,
   isLast: () => false,
 });
 
@@ -94,7 +91,6 @@ export function TreeSelectionProvider({ children }: { children: ReactNode }) {
 
     return {
       select,
-      isInChain: (kind, id = "board") => !!active && nodeId(active, kind) === id,
       isLast: (kind, id = "board") => !!active && lastKind === kind && nodeId(active, kind) === id,
     };
   }, [pathname, selection, select]);
@@ -109,11 +105,12 @@ const LEVEL_STYLE = {
   team: "text-15 text-[color-mix(in_oklch,var(--txt-primary),var(--txt-secondary))]",
   portfolio: "text-14 text-secondary",
   project: "text-13 text-[color-mix(in_oklch,var(--txt-secondary),var(--txt-tertiary))]",
-  product: "text-12 text-tertiary",
+  product: "text-13 text-tertiary",
 } as const;
 
 /**
- * Text style of each tree level: one step smaller and slightly lighter per level; the clicked path is semibold.
+ * Text style of each tree level: one step smaller and slightly lighter per level (a product is as big as
+ * its project); only the clicked node is semibold.
  * Join it with a template string, not `cn`: tailwind-merge takes `text-15` and an arbitrary colour for one group
  * and drops the size.
  */

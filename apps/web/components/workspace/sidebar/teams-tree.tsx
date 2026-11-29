@@ -56,7 +56,7 @@ const TreeProjectRow = observer(function TreeProjectRow({
   onCopyLink,
 }: TProjectRowProps) {
   const { workspaceSlug } = useParams();
-  const { select, isInChain, isLast } = useTreeSelection();
+  const { select, isLast } = useTreeSelection();
   const {
     preferences: { showProducts },
   } = useProjectNavigationPreferences();
@@ -75,7 +75,7 @@ const TreeProjectRow = observer(function TreeProjectRow({
         disableDrop
         isLastChild={isLastChild}
         isCurrent={isLast("project", project.id)}
-        labelClassName={treeLevelClass("project", isInChain("project", project.id))}
+        labelClassName={treeLevelClass("project", isLast("project", project.id))}
         onSelect={() =>
           select({
             ...parent,
@@ -100,7 +100,7 @@ type TProjectsProps = { projects: TProject[]; parent: TTreeParent };
 const TreeProjects = observer(function TreeProjects({ projects, parent }: TProjectsProps) {
   const { workspaceSlug } = useParams();
   const { t } = useTranslation();
-  const { select, isInChain, isLast } = useTreeSelection();
+  const { select, isLast } = useTreeSelection();
 
   const handleCopyText = (projectId: string) => {
     void copyUrlToClipboard(`${workspaceSlug}/projects/${projectId}/issues`).then(() =>
@@ -138,7 +138,7 @@ const TreeProjects = observer(function TreeProjects({ projects, parent }: TProje
               aria-current={isLast("project", project.id) ? "page" : undefined}
             >
               <Logo logo={project.logo_props} size={16} />
-              <ListItemLabel render={<span className={treeLevelClass("project", isInChain("project", project.id))} />}>
+              <ListItemLabel render={<span className={treeLevelClass("project", isLast("project", project.id))} />}>
                 {project.name}
               </ListItemLabel>
             </ListItemLink>
@@ -179,7 +179,7 @@ const PortfolioNode = observer(function PortfolioNode({ portfolio }: TPortfolioN
     `sidebar_portfolio_${portfolio.id}_open`,
     true
   );
-  const { select, isInChain, isLast } = useTreeSelection();
+  const { select, isLast } = useTreeSelection();
   const projects = getPortfolioProjects(portfolio.id);
   const href = `/${workspaceSlug?.toString()}/portfolios/${portfolio.id}`;
   const parent: TTreeParent = { teamId: portfolio.team, portfolioId: portfolio.id };
@@ -211,7 +211,7 @@ const PortfolioNode = observer(function PortfolioNode({ portfolio }: TPortfolioN
             aria-current={isCurrent ? "page" : undefined}
             className={cn(
               "col-start-1 row-start-1 flex h-8 min-w-0 items-center truncate",
-              treeLevelClass("portfolio", isInChain("portfolio", portfolio.id))
+              treeLevelClass("portfolio", isLast("portfolio", portfolio.id))
             )}
           >
             <span className="truncate">{portfolio.name}</span>
@@ -271,7 +271,7 @@ type TBoardLinkProps = { teamId?: string };
 const BoardLink = observer(function BoardLink({ teamId }: TBoardLinkProps) {
   const { workspaceSlug } = useParams();
   const { t } = useTranslation();
-  const { select, isInChain, isLast } = useTreeSelection();
+  const { select, isLast } = useTreeSelection();
   const href = `/${workspaceSlug?.toString()}/product-board`;
 
   return (
@@ -282,7 +282,7 @@ const BoardLink = observer(function BoardLink({ teamId }: TBoardLinkProps) {
         aria-current={isLast("board") ? "page" : undefined}
       >
         <BoardOutline className="size-4 shrink-0" />
-        <ListItemLabel render={<span className={treeLevelClass("portfolio", isInChain("board"))} />}>
+        <ListItemLabel render={<span className={treeLevelClass("portfolio", isLast("board"))} />}>
           {t("product_board.title")}
         </ListItemLabel>
       </ListItemLink>
@@ -305,7 +305,7 @@ const TeamNode = observer(function TeamNode({ team }: TTeamNodeProps) {
     !!team.member_role
   );
   const portfolios = getTeamPortfolios(team.id, false);
-  const { select, isInChain, isLast } = useTreeSelection();
+  const { select, isLast } = useTreeSelection();
   const teamHref = `/${workspaceSlug}/teams/${team.id}`;
 
   return (
@@ -323,7 +323,7 @@ const TeamNode = observer(function TeamNode({ team }: TTeamNodeProps) {
         onOpenChange={setIsOpen}
         // the header is the root's first child: it gets the selected background when the team page was opened here
         render={<div className={cn(isLast("team", team.id) && "[&>:first-child]:bg-layer-transparent-selected")} />}
-        trigger={<span className={`truncate ${treeLevelClass("team", isInChain("team", team.id))}`}>{team.name}</span>}
+        trigger={<span className={`truncate ${treeLevelClass("team", isLast("team", team.id))}`}>{team.name}</span>}
         trailing={
           <NodeMenu label={`${t("aria_labels.common.more_actions")}: ${team.name}`}>
             <MenuItem
