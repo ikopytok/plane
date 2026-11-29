@@ -20,7 +20,7 @@ import { ProductTypeBadge } from "@/components/products/type-badge";
 import { useWorkspace } from "@/hooks/store/use-workspace";
 // local imports
 import { INDICATORS, STATE_GROUPS } from "./board";
-import { BoardDeadlineBadge } from "./deadline-badge";
+import { BoardDaysLeft, daysLeftOf } from "./deadline-badge";
 import { BoardCommentField, BoardDateField, BoardProgressField, BoardStateField } from "./fields";
 import type { TSave } from "./fields";
 import { useBoardNames } from "./use-names";
@@ -43,7 +43,6 @@ export const BOARD_FIELDS: TBoardField[] = [
   "priority",
   "link",
   "indicator",
-  "deadline",
   "days_left",
 ];
 
@@ -65,9 +64,8 @@ export const DEFAULT_BOARD_FIELDS: Record<TBoardView, TBoardField[]> = {
     "progress",
     "manual_progress",
     "indicator",
-    "deadline",
   ],
-  kanban: ["name", "type", "priority", "portfolio", "project", "state", "deadline"],
+  kanban: ["name", "type", "priority", "portfolio", "project", "state", "days_left"],
 };
 
 const NAME_LIMIT = 25;
@@ -76,16 +74,42 @@ const NAME_LIMIT = 25;
 export const shortName = (name: string): string =>
   name.length > NAME_LIMIT ? `${name.slice(0, NAME_LIMIT - 3)}...` : name;
 
-/** Days to the end date, empty without one and for finished products. */
-export const daysLeftOf = (product: TBoardProduct): number | null =>
-  product.deadline === "completed" || product.deadline === "cancelled" ? null : product.days_left;
+/**
+ * Known fields of a saved setting. The former "days to deadline (status)" field gives its place to the number,
+ * unless the number is there already.
+ */
+const cleanFields = (fields: readonly string[] | undefined): TBoardField[] | undefined => {
+  if (!fields) return undefined;
+  const next = fields.map((field) => (field === "deadline" && !fields.includes("days_left") ? "days_left" : field));
+  return next.filter((field): field is TBoardField => BOARD_FIELDS.includes(field as TBoardField));
+};
+
+const cleanStored = (stored: Partial<Record<TBoardView, TBoardField[]>> | undefined) =>
+  Object.fromEntries(Object.entries(stored ?? {}).map(([view, fields]) => [view, cleanFields(fields)])) as Partial<
+    Record<TBoardView, TBoardField[]>
+  >;
+
+/** The fields with one of them moved to the given edge of another, as a column dragged in the table. */
+export const reorder = (
+  fields: TBoardField[],
+  field: TBoardField,
+  target: TBoardField,
+  edge: "left" | "right"
+): TBoardField[] => {
+  if (field === target) return fields;
+  const rest = fields.filter((other) => other !== field);
+  const index = rest.indexOf(target);
+  if (index === -1) return fields;
+  rest.splice(edge === "left" ? index : index + 1, 0, field);
+  return rest;
+};
 
 /** Fields of a view as its reader set them, and the way to change them. Must be used in an observer. */
 export const useBoardFields = (workspaceSlug: string, view: TBoardView) => {
   const { t } = useTranslation();
   const { getProjectNavigationPreferences, updateProjectNavigationPreferences } = useWorkspace();
   const stored = getProjectNavigationPreferences(workspaceSlug)?.product_board_fields;
-  const saved = stored?.[view]?.filter((field) => BOARD_FIELDS.includes(field));
+  const saved = cleanFields(stored?.[view]);
   // the name is always there, even in a setting saved by mistake without it
   const fields = saved?.length
     ? saved.includes("name")
@@ -97,7 +121,7 @@ export const useBoardFields = (workspaceSlug: string, view: TBoardView) => {
     async (next: TBoardField[]) => {
       try {
         await updateProjectNavigationPreferences(workspaceSlug, {
-          product_board_fields: { ...stored, [view]: next },
+          product_board_fields: { ...cleanStored(stored), [view]: next },
         });
       } catch {
         setToast({ type: "error", title: t("toast.error"), message: t("something_went_wrong_please_try_again") });
@@ -129,7 +153,6 @@ export const useFieldLabels = (): Record<TBoardField, string> => {
     priority: t("product.priority"),
     link: t("product_board.fields.labels.link"),
     indicator: t("product.indicator"),
-    deadline: t("product_board.fields.labels.deadline"),
     days_left: t("product_board.fields.labels.days_left"),
   };
 };
@@ -149,7 +172,6 @@ const EMPTY = "—";
 export const useFieldValue = ({ workspaceSlug, states, save, onOpen, isEditable = false }: TValueProps) => {
   const { t, currentLocale } = useTranslation();
   const names = useBoardNames(workspaceSlug);
-  const labels = useFieldLabels();
   const href = (product: TBoardProduct) =>
     product.project_identifier && product.sequence_id !== null
       ? `/${workspaceSlug}/browse/${product.project_identifier}-${product.sequence_id}/`
@@ -230,7 +252,11 @@ export const useFieldValue = ({ workspaceSlug, states, save, onOpen, isEditable 
           text(product.state_name)
         );
       case "comment":
-        return isEditable ? <BoardCommentField product={product} save={save} /> : text(product.status_comment);
+        return isEditable ? (
+          <BoardCommentField product={product} save={save} isMultiline />
+        ) : (
+          text(product.status_comment)
+        );
       case "progress":
         return text(product.progress === null ? null : `${product.progress}%`);
       case "manual_progress":
@@ -243,19 +269,8 @@ export const useFieldValue = ({ workspaceSlug, states, save, onOpen, isEditable 
         return <ProductPriorityBadge priority={product.priority} />;
       case "indicator":
         return <ProductIndicatorBadge indicator={product.indicator} />;
-      case "deadline":
-        return <BoardDeadlineBadge product={product} />;
-      case "days_left": {
-        const days = daysLeftOf(product);
-        return (
-          <span
-            className="text-caption-md-medium text-secondary tabular-nums"
-            aria-label={days === null ? labels.days_left : `${labels.days_left}: ${days}`}
-          >
-            {days === null ? "" : days < 0 ? `−${-days}` : days}
-          </span>
-        );
-      }
+      case "days_left":
+        return <BoardDaysLeft product={product} />;
     }
   };
 };
@@ -286,7 +301,6 @@ export const useFieldSortValue = (workspaceSlug: string) => {
         return PRIORITIES.indexOf(product.priority);
       case "indicator":
         return INDICATORS.indexOf(product.indicator);
-      case "deadline":
       case "days_left":
         // finished products and the ones without an end date last
         return daysLeftOf(product) ?? Number.MAX_SAFE_INTEGER;

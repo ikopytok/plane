@@ -213,8 +213,7 @@
         "link": "Work item link",
         "progress": "Progress, automatic",
         "manual_progress": "Progress, manual",
-        "deadline": "Days to deadline (status)",
-        "days_left": "Days to deadline (number)",
+        "days_left": "Days to deadline",
         "open": "Open the work item"
       }
     },
@@ -225,6 +224,8 @@
       "under_week": "Less than a week"
     },
     "show_old": "Show finished over 90 days ago",
+    "more_filters": "Show more filters",
+    "less_filters": "Hide more filters",
     "reset": "Reset",
     "shown": "Shown: {shown} of {total}",
     "closed_project": "Closed project",

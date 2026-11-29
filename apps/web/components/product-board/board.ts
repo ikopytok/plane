@@ -11,6 +11,9 @@ import type { TBoardDeadline, TBoardProduct, TProductIndicator, TStateGroups } f
 /** A group of settings above the board: a light grey ground with a slightly darker thin border. */
 export const BOARD_FRAME_CLASS = "rounded-lg border border-strong bg-layer-transparent-selected p-1";
 
+/** A chosen option inside a frame: a fill two tones darker than the frame, without a border. */
+export const BOARD_SELECTED_CLASS = "rounded-md border-transparent bg-layer-transparent-selected";
+
 export const STATE_GROUPS: TStateGroups[] = ["backlog", "unstarted", "started", "completed", "cancelled"];
 
 export const INDICATORS: TProductIndicator[] = [
@@ -31,39 +34,26 @@ export const INDICATOR_COLORS: Record<TProductIndicator, string> = {
   on_track: "bg-accent-primary",
 };
 
-// "Days to deadline": the open states as badges and bars, in the colors of the deadline indicator
-export const DEADLINE_VARIANTS = {
-  not_started: "grey",
-  soon: "warning",
-  on_track: "brand",
-  overdue: "danger",
-} as const satisfies Record<Exclude<TBoardDeadline, "completed" | "cancelled">, string>;
+/** Text of "days to deadline": red when passed, orange within a week, the usual color later. */
+export const DAYS_LEFT_COLORS = { passed: "#d96657", soon: "#ed883b" } as const;
+export const SOON_DAYS = 7;
 
-/** Yellow and red of "days to deadline", with dark grey text in either theme. */
-export const DEADLINE_FILLS = { soon: "#ffdd80", overdue: "#de8383" } as const;
-export const DEADLINE_FILL_TEXT = "#374151";
-
-/** Finished products: dark grey and grey-burgundy. */
-export const CLOSED_DEADLINE_COLORS = { completed: "#4b5563", cancelled: "#8b4f5c" } as const;
-
-/**
- * Color of a whole bar on the timeline. Blue and grey are an indicator bar at 0 %; yellow and red are given
- * colors, painted as they are.
- */
-export const getDeadlineBarColor = (
-  deadline: TBoardDeadline
-): { className?: string; color?: string; isSolid?: boolean } => {
-  switch (deadline) {
-    case "completed":
-    case "cancelled":
-      return { color: CLOSED_DEADLINE_COLORS[deadline] };
-    case "soon":
-    case "overdue":
-      return { color: DEADLINE_FILLS[deadline], isSolid: true };
-    default:
-      return { className: INDICATOR_COLORS[deadline] };
-  }
+/** Bars on the timeline: muted fills by "days to deadline", all with the same dark grey text. */
+export const DEADLINE_BAR_COLORS: Record<TBoardDeadline, string> = {
+  overdue: "#d9958c",
+  soon: "#d4cb9e",
+  on_track: "#9db4d6",
+  not_started: "#c9ccd1",
+  completed: "#8e96a3",
+  cancelled: "#b4939a",
 };
+export const DEADLINE_BAR_TEXT = "#374151";
+
+/** Color of a whole bar on the timeline. */
+export const getDeadlineBarColor = (deadline: TBoardDeadline): { color: string; isSolid: true } => ({
+  color: DEADLINE_BAR_COLORS[deadline],
+  isSolid: true,
+});
 
 // Russian months as in "26 ноя 2026": the first three letters of the genitive name
 const RUSSIAN_MONTHS = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
@@ -100,7 +90,7 @@ export const DEADLINE_RANGES = ["passed", "under_week", "over_week"] as const;
 const rangeOf = (daysLeft: number | null): string | null => {
   if (daysLeft === null) return null;
   if (daysLeft < 0) return "passed";
-  return daysLeft <= 7 ? "under_week" : "over_week";
+  return daysLeft <= SOON_DAYS ? "under_week" : "over_week";
 };
 
 /** Filters as the address of the page keeps them. */
@@ -147,14 +137,6 @@ export const matches = (product: TBoardProduct, filters: TBoardFilters): boolean
   // the period and the dates of the product overlap
   (!filters.from || !product.target_date || product.target_date >= filters.from) &&
   (!filters.to || !product.start_date || product.start_date <= filters.to);
-
-/** Counts of a group by "days to deadline": blue, yellow and red. Not started and finished products count in total only. */
-export const summarize = (products: Pick<TBoardProduct, "deadline">[]) => ({
-  total: products.length,
-  in_progress: products.filter((product) => product.deadline === "on_track").length,
-  at_risk: products.filter((product) => product.deadline === "soon").length,
-  overdue: products.filter((product) => product.deadline === "overdue").length,
-});
 
 export type TGrouping = "team" | "portfolio" | "project";
 

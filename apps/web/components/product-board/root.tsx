@@ -18,7 +18,7 @@ import { PageHead } from "@/components/core/page-title";
 // hooks
 import { useTeam } from "@/hooks/store/use-team";
 // local imports
-import { BOARD_FRAME_CLASS, LIST_FILTERS, SCALES, matches } from "./board";
+import { BOARD_FRAME_CLASS, BOARD_SELECTED_CLASS, LIST_FILTERS, SCALES, matches } from "./board";
 import type { TBoardFilters, TGrouping, TScale } from "./board";
 import { BoardFieldsButton } from "./board-fields-dialog";
 import { BoardFilters } from "./filters";
@@ -47,15 +47,17 @@ function OptionSwitch<T extends string>(props: SwitchProps<T>) {
   return (
     <div role="group" aria-label={label} className={cn(BOARD_FRAME_CLASS, "flex items-center gap-1")}>
       {options.map((option) => (
-        <Button
-          key={option}
-          size="sm"
-          stretch="auto"
-          variant={option === value ? "secondary" : "ghost"}
-          aria-pressed={option === value}
-          label={getLabel(option)}
-          onClick={() => onChange(option)}
-        />
+        // propel's button takes no class: the fill of the chosen one is around it
+        <span key={option} className={cn("flex rounded-md", { [BOARD_SELECTED_CLASS]: option === value })}>
+          <Button
+            size="sm"
+            stretch="auto"
+            variant="ghost"
+            aria-pressed={option === value}
+            label={getLabel(option)}
+            onClick={() => onChange(option)}
+          />
+        </span>
       ))}
     </div>
   );

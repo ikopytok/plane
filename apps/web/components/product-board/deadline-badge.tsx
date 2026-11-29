@@ -4,43 +4,34 @@
  * See the LICENSE file for details.
  */
 
-import { Badge } from "@makeplane/propel/components/badge";
 // plane imports
+import { useTranslation } from "@plane/i18n";
 import type { TBoardProduct } from "@plane/types";
 // local imports
-import {
-  CLOSED_DEADLINE_COLORS,
-  DEADLINE_FILLS,
-  DEADLINE_FILL_TEXT,
-  DEADLINE_VARIANTS,
-  useDeadlineLabel,
-} from "./board";
+import { DAYS_LEFT_COLORS, SOON_DAYS } from "./board";
 
-type Props = { product: Pick<TBoardProduct, "deadline" | "days_left" | "state_name"> };
+type Props = { product: Pick<TBoardProduct, "deadline" | "days_left"> };
 
-/** "Days to deadline" of a product: a count by its dates, or the name of the state of a finished one. */
-export function BoardDeadlineBadge({ product }: Props) {
-  const label = useDeadlineLabel()(product);
-  const { deadline } = product;
-  if (deadline === "completed" || deadline === "cancelled") {
-    const color = CLOSED_DEADLINE_COLORS[deadline];
-    return (
-      <span
-        className="inline-flex h-5 max-w-full items-center truncate rounded-sm px-1.5 text-caption-md-medium"
-        style={{ color, backgroundColor: `color-mix(in srgb, ${color} 16%, transparent)` }}
-      >
-        {label}
-      </span>
-    );
-  }
-  if (deadline === "soon" || deadline === "overdue")
-    return (
-      <span
-        className="inline-flex h-5 max-w-full items-center truncate rounded-sm px-1.5 text-caption-md-regular"
-        style={{ color: DEADLINE_FILL_TEXT, backgroundColor: DEADLINE_FILLS[deadline] }}
-      >
-        {label}
-      </span>
-    );
-  return <Badge size="xs" variant={DEADLINE_VARIANTS[deadline]} label={label} />;
+/** Days to the end date, empty without one and for finished products. */
+export const daysLeftOf = (product: Props["product"]): number | null =>
+  product.deadline === "completed" || product.deadline === "cancelled" ? null : product.days_left;
+
+/** "Days to deadline" as a plain number: red when passed, orange within a week. */
+export function BoardDaysLeft({ product }: Props) {
+  const { t } = useTranslation();
+  const days = daysLeftOf(product);
+  const label = t("product_board.fields.labels.days_left");
+  const color =
+    days === null || days > SOON_DAYS ? undefined : days < 0 ? DAYS_LEFT_COLORS.passed : DAYS_LEFT_COLORS.soon;
+
+  return (
+    <span
+      data-days-left={days ?? ""}
+      className="text-caption-md-medium text-secondary tabular-nums"
+      style={color ? { color } : undefined}
+      aria-label={days === null ? label : `${label}: ${days}`}
+    >
+      {days === null ? "" : days < 0 ? `−${-days}` : days}
+    </span>
+  );
 }
