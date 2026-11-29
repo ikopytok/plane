@@ -376,6 +376,9 @@ class WorkspaceUserProperties(BaseModel):
     )
     # show the products of each project in the sidebar teams tree
     navigation_show_products = models.BooleanField(default=False)
+    # Fields of each view of the product board, in order: {"timeline": [...], "table": [...], "kanban": [...]}.
+    # A missing view shows its default fields.
+    product_board_fields = models.JSONField(default=dict, blank=True)
 
     class Meta:
         unique_together = ["workspace", "user", "deleted_at"]

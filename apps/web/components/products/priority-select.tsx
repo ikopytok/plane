@@ -38,7 +38,7 @@ export function ProductPrioritySelect(props: Props) {
       disabled={disabled}
     >
       <Select.Trigger<TOption> variant={variant} aria-label={t("product.priority")}>
-        {() => <ProductPriorityBadge priority={value} />}
+        {() => <ProductPriorityBadge priority={value} withLabel />}
       </Select.Trigger>
     </Select>
   );

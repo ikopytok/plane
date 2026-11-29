@@ -178,11 +178,47 @@ class WorkspaceThemeSerializer(BaseSerializer):
         read_only_fields = ["workspace", "actor"]
 
 
+# Views of the product board and the fields they may show; the name is always there.
+PRODUCT_BOARD_VIEWS = ("timeline", "table", "kanban")
+PRODUCT_BOARD_FIELDS = (
+    "name",
+    "identifier",
+    "team",
+    "portfolio",
+    "project",
+    "type",
+    "owner",
+    "start_date",
+    "target_date",
+    "state",
+    "comment",
+    "progress",
+    "manual_progress",
+    "priority",
+    "link",
+    "indicator",
+    "deadline",
+    "days_left",
+)
+
+
 class WorkspaceUserPropertiesSerializer(BaseSerializer):
     class Meta:
         model = WorkspaceUserProperties
         fields = "__all__"
         read_only_fields = ["workspace", "user"]
+
+    def validate_product_board_fields(self, value):
+        if not isinstance(value, dict) or set(value) - set(PRODUCT_BOARD_VIEWS):
+            raise serializers.ValidationError("Only the views of the product board can be set.")
+        for fields in value.values():
+            if not isinstance(fields, list) or not all(isinstance(field, str) for field in fields):
+                raise serializers.ValidationError("A view needs a list of fields.")
+            if set(fields) - set(PRODUCT_BOARD_FIELDS) or len(set(fields)) != len(fields):
+                raise serializers.ValidationError("The fields are unknown or repeated.")
+            if "name" not in fields:
+                raise serializers.ValidationError("The name is always shown.")
+        return value
 
 
 class WorkspaceUserLinkSerializer(BaseSerializer):

@@ -8,6 +8,30 @@ import type { TMeetingListItem } from "./meeting";
 import type { TProductIndicator, TProductPriority } from "./product";
 import type { TStateGroups } from "./state";
 
+/** Views of the product board. */
+export type TBoardView = "timeline" | "table" | "kanban";
+
+/** Fields a view of the product board may show; the name is always shown. */
+export type TBoardField =
+  | "name"
+  | "identifier"
+  | "team"
+  | "portfolio"
+  | "project"
+  | "type"
+  | "owner"
+  | "start_date"
+  | "target_date"
+  | "state"
+  | "comment"
+  | "progress"
+  | "manual_progress"
+  | "priority"
+  | "link"
+  | "indicator"
+  | "deadline"
+  | "days_left";
+
 /** "Days to deadline" of a product on the board: from its dates only, finished products by their state. */
 export type TBoardDeadline = "not_started" | "soon" | "on_track" | "overdue" | "completed" | "cancelled";
 
