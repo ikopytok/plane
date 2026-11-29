@@ -17,6 +17,8 @@ class ProductType(BaseModel):
 
     workspace = models.ForeignKey("db.Workspace", on_delete=models.CASCADE, related_name="product_types")
     name = models.CharField(max_length=255)
+    # Shown where space is short, e.g. on the product board. Left empty, it is the name cut to 30 characters.
+    short_name = models.CharField(max_length=30, blank=True, default="")
     logo_props = models.JSONField(default=dict)
     color = models.CharField(max_length=255, blank=True)
     sort_order = models.FloatField(default=65535)
@@ -25,6 +27,10 @@ class ProductType(BaseModel):
 
     def __str__(self):
         return f"{self.name} <{self.workspace_id}>"
+
+    def save(self, *args, **kwargs):
+        self.short_name = (self.short_name or "").strip() or self.name.strip()[:30]
+        super().save(*args, **kwargs)
 
     class Meta:
         constraints = [

@@ -14,6 +14,8 @@ export type TProductIndicator = "completed" | "cancelled" | "overdue" | "at_risk
 export type TProductType = {
   id: string;
   name: string;
+  /** Shown where space is short, e.g. on the product board. The server fills it from the name when left empty. */
+  short_name: string;
   logo_props: TLogoProps;
   color: string;
   sort_order: number;

@@ -96,6 +96,7 @@
     "color": "Цвет",
     "create_type": "Создать тип",
     "edit_type": "Изменить тип",
+    "short_name": "Короткое имя",
     "delete_type": {
       "title": "Удалить тип продукта",
       "description": "Тип «{name}» будет удалён."

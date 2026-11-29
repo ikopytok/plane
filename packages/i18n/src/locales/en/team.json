@@ -96,6 +96,7 @@
     "color": "Color",
     "create_type": "Create type",
     "edit_type": "Edit type",
+    "short_name": "Short name",
     "delete_type": {
       "title": "Delete product type",
       "description": "The type “{name}” will be deleted."

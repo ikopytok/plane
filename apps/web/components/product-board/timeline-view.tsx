@@ -76,7 +76,7 @@ export const BoardTimelineView = observer(function BoardTimelineView(props: Prop
         <button type="button" onClick={() => onOpen(product)} className="w-full min-w-0 space-y-1 text-left">
           <span className="block truncate text-body-xs-medium text-primary">{product.name}</span>
           <span className="flex min-w-0 items-center gap-2">
-            <ProductTypeBadge type={names.typeOf(product)} className="shrink-0" />
+            <ProductTypeBadge type={names.typeOf(product)} useShortName className="shrink-0" />
             <span className="truncate text-caption-sm-regular text-tertiary">{names.path(product)}</span>
           </span>
         </button>

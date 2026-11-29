@@ -19,10 +19,11 @@ import {
 } from "@makeplane/propel/components/dialog";
 // plane imports
 import { useTranslation } from "@plane/i18n";
-import type { TBoardProduct, TBoardState, TStateGroups } from "@plane/types";
+import type { TBoardProduct, TBoardState, TProductType, TStateGroups } from "@plane/types";
 import { cn } from "@plane/utils";
 // components
 import { ProductIndicatorBadge } from "@/components/products/indicator-badge";
+import { ProductTypeBadge } from "@/components/products/type-badge";
 // local imports
 import { STATE_GROUPS, groupBy } from "./board";
 import type { TSave } from "./fields";
@@ -66,8 +67,10 @@ function CardList({
 
 type TChoice = { product: TBoardProduct; options: TBoardState[] };
 
-function Card(props: { product: TBoardProduct; path: string; onOpen: () => void }) {
-  const { product, path, onOpen } = props;
+type TCardProps = { product: TBoardProduct; type: TProductType | undefined; path: string; onOpen: () => void };
+
+function Card(props: TCardProps) {
+  const { product, type, path, onOpen } = props;
   const ref = useRef<HTMLButtonElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const { id, team_id, can_edit } = product;
@@ -93,6 +96,7 @@ function Card(props: { product: TBoardProduct; path: string; onOpen: () => void 
       })}
     >
       <span className="block text-body-xs-medium text-primary">{product.name}</span>
+      {type && <ProductTypeBadge type={type} useShortName />}
       <span className="block truncate text-caption-sm-regular text-tertiary">{path}</span>
       <span className="flex items-center justify-between gap-2">
         <span className="truncate text-caption-sm-regular text-secondary">{product.state_name}</span>
@@ -227,6 +231,7 @@ export const BoardKanbanView = observer(function BoardKanbanView(props: Props) {
                     <Card
                       key={product.id}
                       product={product}
+                      type={names.typeOf(product)}
                       path={names.path(product)}
                       onOpen={() => onOpen(product)}
                     />

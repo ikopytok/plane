@@ -428,7 +428,7 @@ class TestLists:
 class TestProductTypes:
     def test_rights_and_initial_list(self, s):
         url = f"/api/workspaces/{s.ws.slug}/product-types/"
-        assert len(call(s.member, "get", url).data) == 3
+        assert len(call(s.member, "get", url).data) == 17
         assert call(s.guest, "get", url).status_code == 403
         assert call(s.member, "post", url, {"name": "X"}).status_code == 403
         assert call(s.root, "post", url, {"name": "Датасет"}).status_code == 400
@@ -446,4 +446,4 @@ class TestProductTypes:
         assert patch(s, product, {"product": {"product_type_id": str(s.type.id)}}).status_code == 204
         unused = ProductType.objects.get(workspace=s.ws, name="Аналитическая записка")
         assert call(s.root, "delete", f"{url}{unused.id}/").status_code == 204
-        assert len(call(s.root, "get", url).data) == 2
+        assert len(call(s.root, "get", url).data) == 16

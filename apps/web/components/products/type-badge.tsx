@@ -47,15 +47,18 @@ type Props = {
   /** Number of products of the type, shown when given. */
   count?: number;
   isCompact?: boolean;
+  /** Shows the short name, with the full name in the tooltip. */
+  useShortName?: boolean;
   title?: string;
   className?: string;
 };
 
 /** Icon and name of a product type on a tint of its color. Compact leaves the name to assistive technology. */
 export function ProductTypeBadge(props: Props) {
-  const { type, count, isCompact = false, title, className } = props;
+  const { type, count, isCompact = false, useShortName = false, title, className } = props;
   if (!type) return null;
   const color = getTypeColor(type);
+  const label = useShortName ? type.short_name || type.name : type.name;
 
   return (
     <span
@@ -70,7 +73,7 @@ export function ProductTypeBadge(props: Props) {
       }}
     >
       <ProductTypeIcon type={type} />
-      <span className={isCompact ? "sr-only" : "truncate"}>{type.name}</span>
+      <span className={isCompact ? "sr-only" : "truncate"}>{label}</span>
       {count !== undefined && <span className="shrink-0 text-secondary">{count}</span>}
     </span>
   );

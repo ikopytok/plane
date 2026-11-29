@@ -23,7 +23,7 @@ import { EmojiPicker, Logo } from "@plane/blocks/emoji-icon-picker";
 import { useTranslation } from "@plane/i18n";
 import type { TLogoProps, TProductType } from "@plane/types";
 
-type TValues = Pick<TProductType, "name" | "color" | "logo_props">;
+type TValues = Pick<TProductType, "name" | "short_name" | "color" | "logo_props">;
 
 type Props = {
   isOpen: boolean;
@@ -38,6 +38,7 @@ const DEFAULT_COLOR = "#6b7280";
 export function ProductTypeFormDialog(props: Props) {
   const { isOpen, type, onClose, onSubmit } = props;
   const [name, setName] = useState("");
+  const [shortName, setShortName] = useState("");
   const [color, setColor] = useState(DEFAULT_COLOR);
   const [logo, setLogo] = useState<TLogoProps | undefined>(undefined);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
@@ -47,13 +48,20 @@ export function ProductTypeFormDialog(props: Props) {
   useEffect(() => {
     if (!isOpen) return;
     setName(type?.name ?? "");
+    setShortName(type?.short_name ?? "");
     setColor(type?.color || DEFAULT_COLOR);
     setLogo(type?.logo_props?.in_use ? type.logo_props : undefined);
   }, [isOpen, type]);
 
   const handleSubmit = async () => {
     setIsSubmitting(true);
-    const isDone = await onSubmit({ name: name.trim(), color, logo_props: logo ?? ({} as TLogoProps) });
+    const isDone = await onSubmit({
+      name: name.trim(),
+      // left empty, the server uses the name cut to 30 characters
+      short_name: shortName.trim(),
+      color,
+      logo_props: logo ?? ({} as TLogoProps),
+    });
     setIsSubmitting(false);
     if (isDone) onClose();
   };
@@ -79,6 +87,16 @@ export function ProductTypeFormDialog(props: Props) {
                 maxLength={255}
                 value={name}
                 onChange={(event) => setName(event.target.value)}
+              />
+              <InputField
+                size="lg"
+                orientation="vertical"
+                label={t("product.short_name")}
+                type="text"
+                name="short_name"
+                maxLength={30}
+                value={shortName}
+                onChange={(event) => setShortName(event.target.value)}
               />
               <div className="flex items-center gap-2 text-body-xs-medium text-secondary">
                 {t("product.icon")}
