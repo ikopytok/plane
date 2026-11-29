@@ -8,8 +8,7 @@ import { Fragment } from "react";
 import { observer } from "mobx-react";
 // plane imports
 import { useTranslation } from "@plane/i18n";
-import type { TBoardField, TBoardProduct, TBoardState } from "@plane/types";
-import { cn } from "@plane/utils";
+import type { TBoardProduct, TBoardState } from "@plane/types";
 // components
 import { ProductPriorityBadge } from "@/components/products/priority-badge";
 // local imports
@@ -18,7 +17,7 @@ import { shortName, useBoardFields, useFieldValue } from "./board-fields";
 import { BoardDaysLeft } from "./deadline-badge";
 import type { TGrouping, TScale } from "./board";
 import type { TSave } from "./fields";
-import { ProductTimeline, ROW_HEIGHT } from "./timeline";
+import { ProductTimeline } from "./timeline";
 import { useBoardNames } from "./use-names";
 
 type Props = {
@@ -70,14 +69,6 @@ const ProductPreview = observer(function ProductPreview({ workspaceSlug, product
   );
 });
 
-// Fields sit in two columns of the label, which keeps its width; the name takes a whole line.
-const LINE_HEIGHT = 22;
-const labelHeight = (fields: TBoardField[]) => {
-  const slots = fields.reduce((sum, field) => sum + (field === "name" ? 2 : 1), 0);
-  const lines = Math.max(Math.ceil(slots / 2), 2);
-  return Math.max(ROW_HEIGHT, lines * LINE_HEIGHT + 12);
-};
-
 export const BoardTimelineView = observer(function BoardTimelineView(props: Props) {
   const { workspaceSlug, products, states, scale, grouping, save, onOpen } = props;
   const { t } = useTranslation();
@@ -119,11 +110,15 @@ export const BoardTimelineView = observer(function BoardTimelineView(props: Prop
       barText={(product) => shortName(product.name)}
       renderPreview={(product) => <ProductPreview workspaceSlug={workspaceSlug} product={product} />}
       onMove={(product, edge, date) => void save(product, { [edge]: date })}
-      rowHeight={labelHeight(fields)}
       renderLabel={(product) => (
-        <span className="grid w-full min-w-0 grid-cols-2 items-center gap-x-2 gap-y-1">
+        // the fields flow as words: each as wide as its content, on the next line only when it does not fit
+        <span className="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           {fields.map((field) => (
-            <span key={field} className={cn("flex min-w-0 items-center", { "col-span-2": field === "name" })}>
+            <span
+              key={field}
+              data-field={field}
+              className="flex max-w-full min-w-0 shrink-0 items-center overflow-hidden"
+            >
               {renderValue(field, product)}
             </span>
           ))}

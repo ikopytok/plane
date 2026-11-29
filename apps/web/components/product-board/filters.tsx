@@ -20,7 +20,15 @@ import { cn } from "@plane/utils";
 // components
 import { PRIORITIES } from "@/components/products/priority-badge";
 // local imports
-import { BOARD_FRAME_CLASS, BOARD_SELECTED_CLASS, DEADLINE_RANGES, LIST_FILTERS, STATE_GROUPS } from "./board";
+import {
+  BOARD_FRAME_CLASS,
+  DEADLINE_RANGES,
+  FIRST_LINE_FILTERS,
+  LIST_FILTERS,
+  MORE_FILTERS,
+  STATE_GROUPS,
+  optionTextClass,
+} from "./board";
 import type { TBoardFilters, TListFilter } from "./board";
 import { useBoardNames } from "./use-names";
 
@@ -37,8 +45,8 @@ type Props = {
   onReset: () => void;
 };
 
-const inputClassName = "h-7 rounded-md border border-strong bg-layer-2 px-2 text-body-xs-regular text-primary";
-const switchClassName = "flex items-center gap-1.5 text-body-xs-regular text-secondary";
+const inputClassName = "h-7 rounded-md border border-strong bg-layer-2 px-2";
+const switchClassName = "ml-2 flex items-center gap-1.5 text-body-xs-regular text-secondary";
 
 export const BoardFilters = observer(function BoardFilters(props: Props) {
   const { workspaceSlug, products, filters, isClosedShown, isOldShown, onChange, onReset } = props;
@@ -82,51 +90,57 @@ export const BoardFilters = observer(function BoardFilters(props: Props) {
   const isFiltered =
     LIST_FILTERS.some((filter) => filters[filter].length) || filters.from || filters.to || isClosedShown || isOldShown;
 
+  const renderSelect = (filter: TListFilter) => (
+    <Select<TOption>
+      key={filter}
+      multiple
+      getValues={() => options[filter]}
+      value={options[filter].filter((option) => filters[filter].includes(option.id))}
+      onChange={(ids) => onChange({ [filter]: ids.join() })}
+      getOptionValue={(option) => option.id}
+      getOptionLabel={(option) => option.name}
+      placeholder={labels[filter]}
+      pinSelected={false}
+    >
+      <Select.Trigger<TOption> variant="pill-md">
+        {(selected) => (
+          // a filter with a value is in bold, the others regular and dark grey
+          <span data-selected={selected.length > 0} className={`truncate ${optionTextClass(selected.length > 0)}`}>
+            {labels[filter]}
+            {selected.length > 0 && `: ${selected.length === 1 ? selected[0].name : selected.length}`}
+          </span>
+        )}
+      </Select.Trigger>
+    </Select>
+  );
+
   return (
     <div className={cn(BOARD_FRAME_CLASS, "flex flex-col gap-2")}>
       <div className="flex flex-wrap items-center gap-2">
-        {LIST_FILTERS.map((filter) => (
-          <Select<TOption>
-            key={filter}
-            multiple
-            getValues={() => options[filter]}
-            value={options[filter].filter((option) => filters[filter].includes(option.id))}
-            onChange={(ids) => onChange({ [filter]: ids.join() })}
-            getOptionValue={(option) => option.id}
-            getOptionLabel={(option) => option.name}
-            placeholder={labels[filter]}
-            pinSelected={false}
-          >
-            <Select.Trigger<TOption>
-              variant="pill-md"
-              className={filters[filter].length ? BOARD_SELECTED_CLASS : undefined}
-            >
-              {(selected) => (
-                <span className="truncate">
-                  {labels[filter]}
-                  {selected.length > 0 && `: ${selected.length === 1 ? selected[0].name : selected.length}`}
-                </span>
-              )}
-            </Select.Trigger>
-          </Select>
-        ))}
-        <input
-          type="date"
-          aria-label={t("product_board.period_from")}
-          className={cn(inputClassName, { [BOARD_SELECTED_CLASS]: filters.from })}
-          value={filters.from}
-          max={filters.to || undefined}
-          onChange={(event) => onChange({ from: event.target.value })}
-        />
-        <span aria-hidden>–</span>
-        <input
-          type="date"
-          aria-label={t("product_board.period_to")}
-          className={cn(inputClassName, { [BOARD_SELECTED_CLASS]: filters.to })}
-          value={filters.to}
-          min={filters.from || undefined}
-          onChange={(event) => onChange({ to: event.target.value })}
-        />
+        {FIRST_LINE_FILTERS.map(renderSelect)}
+        {/* the period moves to the next line as a whole */}
+        <span className="flex shrink-0 items-center gap-1 whitespace-nowrap">
+          <input
+            type="date"
+            aria-label={t("product_board.period_from")}
+            className={`${inputClassName} ${optionTextClass(!!filters.from)}`}
+            value={filters.from}
+            max={filters.to || undefined}
+            onChange={(event) => onChange({ from: event.target.value })}
+          />
+          <span aria-hidden>–</span>
+          <input
+            type="date"
+            aria-label={t("product_board.period_to")}
+            className={`${inputClassName} ${optionTextClass(!!filters.to)}`}
+            value={filters.to}
+            min={filters.from || undefined}
+            onChange={(event) => onChange({ to: event.target.value })}
+          />
+        </span>
+        {isFiltered && (
+          <Button variant="ghost" size="sm" stretch="auto" label={t("product_board.reset")} onClick={onReset} />
+        )}
         <IconButton
           variant="ghost"
           size="sm"
@@ -135,12 +149,10 @@ export const BoardFilters = observer(function BoardFilters(props: Props) {
           aria-label={t(isExpanded ? "product_board.less_filters" : "product_board.more_filters")}
           onClick={() => setIsExpanded((current) => !current)}
         />
-        {isFiltered && (
-          <Button variant="ghost" size="sm" stretch="auto" label={t("product_board.reset")} onClick={onReset} />
-        )}
       </div>
       {isExpanded && (
-        <div className="flex flex-wrap items-center gap-4 px-1 pb-1">
+        <div className="flex flex-wrap items-center gap-2">
+          {MORE_FILTERS.map(renderSelect)}
           <label className={switchClassName}>
             <Switch
               size="sm"

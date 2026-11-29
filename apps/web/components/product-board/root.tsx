@@ -7,7 +7,6 @@
 import { useMemo } from "react";
 import { observer } from "mobx-react";
 import { useSearchParams } from "react-router";
-import { Button } from "@makeplane/propel/components/button";
 // plane imports
 import { useTranslation } from "@plane/i18n";
 import { cn } from "@plane/utils";
@@ -18,7 +17,7 @@ import { PageHead } from "@/components/core/page-title";
 // hooks
 import { useTeam } from "@/hooks/store/use-team";
 // local imports
-import { BOARD_FRAME_CLASS, BOARD_SELECTED_CLASS, LIST_FILTERS, SCALES, matches } from "./board";
+import { BOARD_FRAME_CLASS, LIST_FILTERS, SCALES, matches, optionTextClass } from "./board";
 import type { TBoardFilters, TGrouping, TScale } from "./board";
 import { BoardFieldsButton } from "./board-fields-dialog";
 import { BoardFilters } from "./filters";
@@ -47,17 +46,17 @@ function OptionSwitch<T extends string>(props: SwitchProps<T>) {
   return (
     <div role="group" aria-label={label} className={cn(BOARD_FRAME_CLASS, "flex items-center gap-1")}>
       {options.map((option) => (
-        // propel's button takes no class: the fill of the chosen one is around it
-        <span key={option} className={cn("flex rounded-md", { [BOARD_SELECTED_CLASS]: option === value })}>
-          <Button
-            size="sm"
-            stretch="auto"
-            variant="ghost"
-            aria-pressed={option === value}
-            label={getLabel(option)}
-            onClick={() => onChange(option)}
-          />
-        </span>
+        // a plain button: propel's one takes no class, and the chosen option differs by its weight only
+        <button
+          key={option}
+          type="button"
+          aria-pressed={option === value}
+          onClick={() => onChange(option)}
+          // joined without cn: tailwind-merge may take the type and the color tokens for one group
+          className={`h-7 rounded-md px-2 whitespace-nowrap hover:bg-layer-transparent-hover focus-visible:ring-2 focus-visible:ring-accent-strong focus-visible:outline-none ${optionTextClass(option === value)}`}
+        >
+          {getLabel(option)}
+        </button>
       ))}
     </div>
   );

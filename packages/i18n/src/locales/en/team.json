@@ -201,7 +201,7 @@
     "period_from": "Period from",
     "period_to": "Period to",
     "fields": {
-      "button": "Fields",
+      "settings": "Field display settings",
       "title": "Fields of the view: {view}",
       "available": "Available fields",
       "shown": "Shown fields",
