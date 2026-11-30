@@ -71,8 +71,11 @@ export const DEFAULT_BOARD_FIELDS: Record<TBoardView, TBoardField[]> = {
 const NAME_LIMIT = 25;
 
 /** The name as the board shows it: at most 25 characters, longer ones cut to 22 and three dots. */
-export const shortName = (name: string): string =>
-  name.length > NAME_LIMIT ? `${name.slice(0, NAME_LIMIT - 3)}...` : name;
+export const shortName = (name: string, limit = NAME_LIMIT, cut = NAME_LIMIT - 3, dots = "..."): string =>
+  name.length > limit ? `${name.slice(0, cut)}${dots}` : name;
+
+/** The name on the left of the timeline: at most 21 characters, longer ones cut to 19 and two dots. */
+export const timelineName = (name: string): string => shortName(name, 21, 19, "..");
 
 /**
  * Known fields of a saved setting. The former "days to deadline (status)" field gives its place to the number,
@@ -164,12 +167,21 @@ type TValueProps = {
   onOpen: (product: TBoardProduct) => void;
   /** The table edits the dates, the state, the comment and the manual progress in place. */
   isEditable?: boolean;
+  /** How the name is shortened; the table and the kanban keep the usual way. */
+  formatName?: (name: string) => string;
 };
 
 const EMPTY = "—";
 
 /** One field of a product, the same in every view. Must be used in an observer. */
-export const useFieldValue = ({ workspaceSlug, states, save, onOpen, isEditable = false }: TValueProps) => {
+export const useFieldValue = ({
+  workspaceSlug,
+  states,
+  save,
+  onOpen,
+  isEditable = false,
+  formatName = shortName,
+}: TValueProps) => {
   const { t, currentLocale } = useTranslation();
   const names = useBoardNames(workspaceSlug);
   const href = (product: TBoardProduct) =>
@@ -202,7 +214,7 @@ export const useFieldValue = ({ workspaceSlug, states, save, onOpen, isEditable 
             title={product.name}
             className="max-w-full truncate text-left text-body-xs-medium text-primary hover:underline"
           >
-            {shortName(product.name)}
+            {formatName(product.name)}
           </button>
         );
       case "identifier": {
