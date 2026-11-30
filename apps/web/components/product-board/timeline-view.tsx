@@ -13,7 +13,7 @@ import type { TBoardProduct, TBoardState } from "@plane/types";
 import { ProductPriorityBadge } from "@/components/products/priority-badge";
 // local imports
 import { DEADLINE_BAR_TEXT, formatBoardDate, getDeadlineBarColor, groupBy, useDeadlineLabel } from "./board";
-import { shortName, useBoardFields, useFieldValue } from "./board-fields";
+import { timelineName, useBoardFields, useFieldValue } from "./board-fields";
 import { BoardDaysLeft } from "./deadline-badge";
 import type { TGrouping, TScale } from "./board";
 import type { TSave } from "./fields";
@@ -75,7 +75,7 @@ export const BoardTimelineView = observer(function BoardTimelineView(props: Prop
   const names = useBoardNames(workspaceSlug);
   const deadlineLabel = useDeadlineLabel();
   const { fields } = useBoardFields(workspaceSlug, "timeline");
-  const renderValue = useFieldValue({ workspaceSlug, states, save, onOpen });
+  const renderValue = useFieldValue({ workspaceSlug, states, save, onOpen, formatName: timelineName });
 
   const groupKey = (product: TBoardProduct) => {
     const parts = [product.team_id];
@@ -107,7 +107,8 @@ export const BoardTimelineView = observer(function BoardTimelineView(props: Prop
         textColor: DEADLINE_BAR_TEXT,
         label: deadlineLabel(product),
       })}
-      barText={(product) => shortName(product.name)}
+      // the bar cuts the name itself, by its width
+      barText={(product) => product.name}
       renderPreview={(product) => <ProductPreview workspaceSlug={workspaceSlug} product={product} />}
       onMove={(product, edge, date) => void save(product, { [edge]: date })}
       renderLabel={(product) => (

@@ -10,6 +10,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@makeplane/propel/compo
 // plane imports
 import { useTranslation } from "@plane/i18n";
 import { cn } from "@plane/utils";
+// components
+import { BLOCK_HEIGHT } from "@/components/gantt-chart/constants";
 // local imports
 import { DAY_WIDTH, INDICATOR_COLORS, daysBetween, formatBoardDate, getPeriod, getTicks, moveEdge } from "./board";
 import type { TScale, TTimelineItem } from "./board";
@@ -41,11 +43,12 @@ type Props<T> = {
 };
 
 export const LABEL_WIDTH = 360;
-// date chips next to a bar, in the theme of the reader
+// date chips next to a bar as on the timeline of a project: a soft ground in the accent of the reader's theme
 const chipClassName =
-  "pointer-events-none absolute top-1/2 z-10 -translate-y-1/2 rounded-sm border border-subtle bg-surface-1 px-1.5 py-0.5 text-caption-sm-medium whitespace-nowrap text-primary shadow-raised-100";
+  "pointer-events-none absolute top-1/2 z-10 -translate-y-1/2 rounded-sm bg-accent-subtle px-2 py-1 text-caption-sm-regular whitespace-nowrap text-tertiary";
 const GROUP_HEIGHT = 36;
-export const ROW_HEIGHT = 56;
+/** The least row: as on the timeline of a project, as tall as the bar with a little room. */
+export const ROW_HEIGHT = BLOCK_HEIGHT;
 // Rows drawn beyond the visible ones. Hundreds of rows at once take seconds to draw.
 const OVERSCAN = 400;
 type TDrag = { id: string; edge: "start_date" | "target_date"; days: number };
@@ -199,8 +202,9 @@ export function ProductTimeline<T extends TTimelineItem>(props: Props<T>) {
     // the start shows while the bar is hovered, the end while its right edge is
     const isStartShown = hoveredStart === item.id || (isDragged && drag.edge === "start_date");
     const isEndShown = hoveredEnd === item.id || (isDragged && drag.edge === "target_date");
+    // invisible handles: the cursor and the date chip tell what they do, as on the timeline of a project
     const edgeClassName =
-      "absolute inset-y-0 w-2 cursor-ew-resize touch-none rounded-sm opacity-0 group-hover:opacity-60 focus-visible:opacity-100 bg-inverse";
+      "absolute inset-y-0 w-3 cursor-col-resize touch-none rounded-sm focus-visible:ring-2 focus-visible:ring-accent-strong focus-visible:outline-none";
     const leaveStart = () => setHoveredStart((current) => (current === item.id ? null : current));
     const leaveEnd = () => setHoveredEnd((current) => (current === item.id ? null : current));
     const text = barText?.(item);
@@ -334,7 +338,7 @@ export function ProductTimeline<T extends TTimelineItem>(props: Props<T>) {
       }}
       className={cn("relative overflow-auto rounded-md border border-subtle", className)}
     >
-      <div className="sticky top-0 z-20 flex h-8 border-b border-subtle bg-surface-1" style={rowStyle}>
+      <div className="sticky top-0 z-20 flex h-11 border-b border-subtle bg-surface-1" style={rowStyle}>
         <div className={labelClassName} style={{ width: LABEL_WIDTH }} />
         <div className="relative" style={{ width }}>
           {getTicks(from, to, scale).map((tick) => (
@@ -346,6 +350,16 @@ export function ProductTimeline<T extends TTimelineItem>(props: Props<T>) {
               {formatTick(tick)}
             </span>
           ))}
+          {/* the day of today right above its line, under the names of the periods */}
+          <span
+            aria-hidden
+            title={t("product_board.today")}
+            data-today
+            className="absolute bottom-1 z-10 -translate-x-1/2 rounded-sm bg-accent-subtle px-1 text-caption-sm-regular text-tertiary tabular-nums"
+            style={{ left: todayLeft }}
+          >
+            {Number(today.slice(8))}
+          </span>
         </div>
       </div>
       <div className="relative" style={{ ...rowStyle, height: totalHeight }}>
@@ -366,7 +380,7 @@ export function ProductTimeline<T extends TTimelineItem>(props: Props<T>) {
             {item ? (
               <>
                 <div className={cn(labelClassName, "overflow-hidden")} style={{ width: LABEL_WIDTH }}>
-                  <div ref={observeLabel} data-label-for={item.id} className="w-full min-w-0 py-2">
+                  <div ref={observeLabel} data-label-for={item.id} className="w-full min-w-0 py-1.5">
                     {renderLabel(item)}
                   </div>
                 </div>

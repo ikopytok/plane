@@ -46,7 +46,7 @@ export const SOON_DAYS = 7;
 /** Bars on the timeline: muted fills by "days to deadline", all with the same dark grey text. */
 export const DEADLINE_BAR_COLORS: Record<TBoardDeadline, string> = {
   overdue: "#d9958c",
-  soon: "#d4cb9e",
+  soon: "#ebe0a9",
   on_track: "#9db4d6",
   not_started: "#c9ccd1",
   completed: "#8e96a3",
