@@ -6,6 +6,7 @@
 from rest_framework import serializers
 
 # Module imports
+from plane.utils.work_item_marks import product_type_id_of
 from .base import DynamicBaseSerializer
 from plane.db.models import IssueView
 from plane.utils.products import kind_of
@@ -48,6 +49,7 @@ class ViewIssueListSerializer(serializers.Serializer):
             "archived_at": instance.archived_at,
             "type_id": instance.type_id,
             "kind": kind_of(instance),
+            "product_type_id": product_type_id_of(instance),
             "state__group": instance.state.group if instance.state else None,
             "assignee_ids": self.get_assignee_ids(instance),
             "label_ids": self.get_label_ids(instance),

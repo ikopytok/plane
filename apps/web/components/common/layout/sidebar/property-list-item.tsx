@@ -10,6 +10,8 @@ import { cn } from "@plane/utils";
 
 type TSidebarPropertyListItemProps = {
   icon: React.FC<{ className?: string }>;
+  /** Drawn in place of the icon, e.g. one that depends on the value. */
+  iconElement?: ReactNode;
   label: string;
   children: ReactNode;
   appendElement?: ReactNode;
@@ -17,16 +19,14 @@ type TSidebarPropertyListItemProps = {
 };
 
 export function SidebarPropertyListItem(props: TSidebarPropertyListItemProps) {
-  const { icon: Icon, label, children, appendElement, childrenClassName } = props;
+  const { icon: Icon, iconElement, label, children, appendElement, childrenClassName } = props;
 
   return (
     <div className="flex items-start gap-2">
       <div className="flex min-h-8 w-30 shrink-0 items-center text-body-xs-regular text-tertiary">
         {/* Top-aligned so the icon stays beside the first line when a long label wraps. */}
         <div className="flex h-full w-full items-start gap-1.5">
-          <span className="shrink-0 py-0.5">
-            <Icon className="size-4 shrink-0" />
-          </span>
+          <span className="shrink-0 py-0.5">{iconElement ?? <Icon className="size-4 shrink-0" />}</span>
           <Tooltip label={label}>
             <span className="line-clamp-2 min-w-0 whitespace-normal">{label}</span>
           </Tooltip>

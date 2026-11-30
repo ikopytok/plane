@@ -137,6 +137,7 @@ export interface IWorkspaceIssueSearchResult {
   workspace__slug: string;
   type_id: string;
   type__kind?: string | null;
+  product_detail__product_type_id?: string | null;
 }
 
 export interface IWorkspacePageSearchResult {

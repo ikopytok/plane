@@ -36,6 +36,7 @@ import { IssueIdentifier } from "@/components/issues/issue-detail/issue-identifi
 // local components
 import { SubIssuesListItemProperties } from "./properties";
 import { SubIssuesListRoot } from "./root";
+import { productTypeIdOf } from "@/components/products/kind-icon";
 
 type Props = {
   workspaceSlug: string;
@@ -97,7 +98,7 @@ export const SubIssuesListItem = observer(function SubIssuesListItem(props: Prop
   const displayProperties = subIssueFilters?.displayProperties ?? {};
 
   //
-  const handleIssuePeekOverview = (issue: TIssue) => handleRedirection(workspaceSlug, issue, isMobile);
+  const handleIssuePeekOverview = (workItem: TIssue) => handleRedirection(workspaceSlug, workItem, isMobile);
 
   if (!issue) return <></>;
 
@@ -134,6 +135,7 @@ export const SubIssuesListItem = observer(function SubIssuesListItem(props: Prop
                       <LinkOutline width={14} height={14} className="animate-spin" />
                     </div>
                   ) : (
+                    // oxlint-disable-next-line jsx_a11y/click-events-have-key-events, jsx_a11y/no-static-element-interactions
                     <div
                       className="flex h-full w-full cursor-pointer items-center justify-center text-placeholder hover:text-tertiary"
                       onClick={async (e) => {
@@ -167,6 +169,8 @@ export const SubIssuesListItem = observer(function SubIssuesListItem(props: Prop
                       issueTypeId={issue.type_id}
                       projectIdentifier={projectDetail.identifier}
                       issueSequenceId={issue.sequence_id}
+                      kind={issue.kind}
+                      productTypeId={productTypeIdOf(issue)}
                       size="xs"
                       variant="secondary"
                     />
@@ -178,6 +182,7 @@ export const SubIssuesListItem = observer(function SubIssuesListItem(props: Prop
               </Tooltip>
             </div>
 
+            {/* oxlint-disable-next-line jsx_a11y/click-events-have-key-events, jsx_a11y/no-static-element-interactions */}
             <div
               className="flex-shrink-0 text-body-xs-regular"
               onClick={(e) => {

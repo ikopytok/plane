@@ -16,6 +16,7 @@ import { ConfirmDialog } from "@plane/blocks/dialog";
 // constants
 // hooks
 import { useProject } from "@/hooks/store/use-project";
+import { WorkItemKindIcon } from "@/components/products/kind-icon";
 
 type Props = {
   data: Partial<TIssue>;
@@ -46,6 +47,7 @@ export const DeleteInboxIssueModal = observer(function DeleteInboxIssueModal({
   const handleDelete = async () => {
     setIsDeleting(true);
     await onSubmit()
+      // oxlint-disable-next-line promise/always-return
       .then(() => {
         setToast({
           type: "success",
@@ -78,7 +80,8 @@ export const DeleteInboxIssueModal = observer(function DeleteInboxIssueModal({
       content={
         <>
           Are you sure you want to delete work item{" "}
-          <span className="font-medium break-words text-primary">
+          <span className="inline-flex items-center gap-1 align-middle font-medium break-words text-primary">
+            <WorkItemKindIcon kind="task" />
             {projectDetails?.identifier}-{data?.sequence_id}
           </span>
           {""}? The work item will only be deleted from the intake and this action cannot be undone.

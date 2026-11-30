@@ -19,6 +19,7 @@ from rest_framework.response import Response
 from rest_framework import status
 
 # Module imports
+from plane.utils.work_item_marks import product_type_expression
 from .. import BaseAPIView
 from plane.app.serializers import IssueSerializer
 from plane.app.permissions import ProjectEntityPermission
@@ -174,6 +175,7 @@ class SubIssuesEndpoint(BaseAPIView):
                 "state_group",
                 "type_id",
                 kind=Coalesce("type__kind", Value("task")),
+                product_type_id=product_type_expression(),
             )
         )
 

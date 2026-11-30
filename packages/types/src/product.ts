@@ -9,6 +9,9 @@ import type { TStateGroups } from "./state";
 
 export type TWorkItemKind = "task" | "product" | "meeting";
 
+/** What a work item is, to draw its icon: the kind and, for a product, its type. */
+export type TWorkItemMark = { kind?: TWorkItemKind | string | null; product_type_id?: string | null };
+
 export type TProductIndicator = "completed" | "cancelled" | "overdue" | "at_risk" | "not_started" | "on_track";
 
 export type TProductPriority = "critical" | "high" | "base";

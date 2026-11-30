@@ -175,6 +175,7 @@ class IssueSearchEndpoint(BaseAPIView):
                 "state__color",
                 "type_id",
                 "type__kind",
+                "product_detail__product_type_id",
             )[:100],
             status=status.HTTP_200_OK,
         )

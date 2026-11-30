@@ -40,6 +40,8 @@ export const BulkDeleteIssuesModalItem = observer(function BulkDeleteIssuesModal
             issueTypeId={issue.type_id}
             projectIdentifier={issue.project__identifier}
             issueSequenceId={issue.sequence_id}
+            kind={issue.type__kind}
+            productTypeId={issue.product_detail__product_type_id}
             size="xs"
           />
         </span>

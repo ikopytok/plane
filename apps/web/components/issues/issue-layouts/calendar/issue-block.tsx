@@ -16,7 +16,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@makeplane/propel/compo
 import type { TIssue } from "@plane/types";
 import { ControlLink } from "@plane/blocks/layout";
 import { cn, generateWorkItemLink } from "@plane/utils";
-import { KindIcon } from "@/components/products/kind-icon";
+import { WorkItemKindIcon, productTypeIdOf } from "@/components/products/kind-icon";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useIssues } from "@/hooks/store/use-issues";
@@ -135,7 +135,7 @@ export const CalendarIssueBlock = observer(
                         backgroundColor: stateColor,
                       }}
                     />
-                    <KindIcon kind={issue.kind} />
+                    <WorkItemKindIcon kind={issue.kind} productTypeId={productTypeIdOf(issue)} />
                     {showWorkItemKey && projectIdentifier && (
                       // In a narrow day cell the project key truncates before the sequence number does.
                       <span
@@ -189,6 +189,7 @@ export const CalendarIssueBlock = observer(
                 id: issue.state_id ?? undefined,
               }}
               workItem={issue}
+              isTinted
             />
           )}
         </PopoverContent>

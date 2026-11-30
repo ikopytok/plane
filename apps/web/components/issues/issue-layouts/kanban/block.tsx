@@ -35,6 +35,7 @@ import { usePlatformOS } from "@/hooks/use-platform-os";
 // local components
 import type { TRenderQuickActions } from "../list/list-view-types";
 import { IssueProperties } from "../properties/all-properties";
+import { productTypeIdOf, useProductTint } from "@/components/products/kind-icon";
 
 interface IssueBlockProps {
   issueId: string;
@@ -174,6 +175,8 @@ export const KanbanIssueBlock = observer(function KanbanIssueBlock(props: IssueB
   const handleIssuePeekOverview = (issue: TIssue) => handleRedirection(workspaceSlug, issue, isMobile);
 
   const issue = issuesMap[issueId];
+  // a product's whole card on a tint of its type
+  const tint = useProductTint(issue ? { kind: issue.kind, product_type_id: productTypeIdOf(issue) } : undefined);
 
   const { setIsDragging: setIsKanbanDragging } = useKanbanView();
 
@@ -273,6 +276,9 @@ export const KanbanIssueBlock = observer(function KanbanIssueBlock(props: IssueB
           )}
           onClick={() => handleIssuePeekOverview(issue)}
           disabled={!!issue?.tempId}
+          data-product-tint={tint ? "" : undefined}
+          // the border of the type gives way to the one of an open card
+          style={tint && getIsIssuePeeked(issue.id) ? { backgroundImage: tint.backgroundImage } : tint}
         >
           <RenderIfVisible
             classNames="flex flex-col gap-3"

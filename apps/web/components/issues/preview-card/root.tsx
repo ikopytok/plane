@@ -8,6 +8,7 @@ import { observer } from "mobx-react";
 // plane imports
 import { PriorityIcon, StateGroupIcon } from "@plane/blocks/icons";
 import type { TIssue, TStateGroups } from "@plane/types";
+import { cn } from "@plane/utils";
 // hooks
 import { useProject } from "@/hooks/store/use-project";
 import { useProjectState } from "@/hooks/store/use-project-state";
@@ -15,6 +16,7 @@ import { useProjectState } from "@/hooks/store/use-project-state";
 import { IssueIdentifier } from "@/components/issues/issue-detail/issue-identifier";
 // local imports
 import { WorkItemPreviewCardDate } from "./date";
+import { productTypeIdOf, useProductTint } from "@/components/products/kind-icon";
 
 type Props = {
   projectId: string;
@@ -23,11 +25,25 @@ type Props = {
     id?: string;
     name?: string;
   };
-  workItem: Pick<TIssue, "id" | "name" | "sequence_id" | "priority" | "start_date" | "target_date" | "type_id">;
+  workItem: Pick<
+    TIssue,
+    | "id"
+    | "name"
+    | "sequence_id"
+    | "priority"
+    | "start_date"
+    | "target_date"
+    | "type_id"
+    | "kind"
+    | "product_type_id"
+    | "product"
+  >;
+  /** A product lights up in a translucent color of its type. */
+  isTinted?: boolean;
 };
 
 export const WorkItemPreviewCard = observer(function WorkItemPreviewCard(props: Props) {
-  const { projectId, stateDetails, workItem } = props;
+  const { projectId, stateDetails, workItem, isTinted = false } = props;
   // store hooks
   const { getProjectIdentifierById } = useProject();
   const { getStateById } = useProjectState();
@@ -36,9 +52,14 @@ export const WorkItemPreviewCard = observer(function WorkItemPreviewCard(props: 
   const fallbackStateDetails = stateDetails.id ? getStateById(stateDetails.id) : undefined;
   const stateGroup = stateDetails?.group ?? fallbackStateDetails?.group ?? "backlog";
   const stateName = stateDetails?.name ?? fallbackStateDetails?.name;
+  const tint = useProductTint({ kind: workItem.kind, product_type_id: productTypeIdOf(workItem) });
 
   return (
-    <div className="w-72 space-y-2">
+    <div
+      data-preview-card
+      className={cn("w-72 space-y-2", isTinted && tint && "rounded-md border p-2")}
+      style={isTinted ? tint : undefined}
+    >
       <div className="flex items-center justify-between gap-3 text-secondary">
         <IssueIdentifier
           size="xs"
@@ -46,6 +67,8 @@ export const WorkItemPreviewCard = observer(function WorkItemPreviewCard(props: 
           projectId={projectId}
           projectIdentifier={projectIdentifier}
           issueSequenceId={workItem.sequence_id}
+          kind={workItem.kind}
+          productTypeId={productTypeIdOf(workItem)}
           issueTypeId={workItem.type_id}
         />
         <div className="flex shrink-0 items-center gap-1">

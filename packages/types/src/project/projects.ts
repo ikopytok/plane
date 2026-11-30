@@ -7,6 +7,7 @@
 import type { TLogoProps } from "../common";
 import type { TUserPermissions } from "../enums";
 import type { TStateGroups } from "../state";
+import type { TWorkItemKind } from "../product";
 import type { IUser, IUserLite } from "../users";
 import type { IWorkspace } from "../workspace";
 
@@ -178,6 +179,9 @@ export interface ISearchIssueResponse {
   state__name: string;
   workspace__slug: string;
   type_id: string;
+  /** Null for a task. */
+  type__kind?: TWorkItemKind | null;
+  product_detail__product_type_id?: string | null;
 }
 
 export type TPartialProject = IPartialProject;

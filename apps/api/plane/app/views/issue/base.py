@@ -206,6 +206,7 @@ class IssueListEndpoint(BaseAPIView):
                 "deleted_at",
                 "type_id",
                 "kind",
+                "product_type_id",
             )
             datetime_fields = ["created_at", "updated_at"]
             issues = user_timezone_converter(issues, datetime_fields, request.user.user_timezone)
@@ -473,6 +474,7 @@ class IssueViewSet(BaseViewSet):
                     "deleted_at",
                     "type_id",
                     "kind",
+                    "product_type_id",
                 )
                 .first()
             )
@@ -1063,7 +1065,7 @@ class IssueDetailEndpoint(BaseAPIView):
             Exists(permission_subquery)
         )
 
-        issue = issue.select_related("type")
+        issue = issue.select_related("type", "product_detail")
 
         # Add additional prefetch based on expand parameter
         if self.expand:

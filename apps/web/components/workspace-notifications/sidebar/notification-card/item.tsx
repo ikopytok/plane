@@ -19,6 +19,7 @@ import { useWorkspace } from "@/hooks/store/use-workspace";
 // local imports
 import { NotificationContent } from "./content";
 import { NotificationOption } from "./options";
+import { WorkItemMarkIcon } from "@/components/products/kind-icon";
 
 type TNotificationItem = {
   workspaceSlug: string;
@@ -124,9 +125,12 @@ export const NotificationItem = observer(function NotificationItem(props: TNotif
           </div>
 
           <div className="relative flex items-center gap-3 text-caption-sm-regular text-secondary">
-            <div className="line-clamp-1 w-full truncate overflow-hidden break-words whitespace-normal">
-              {notification?.data?.issue?.identifier}-{notification?.data?.issue?.sequence_id}&nbsp;
-              {notification?.data?.issue?.name}
+            <div className="flex w-full min-w-0 items-center gap-1">
+              {notification?.issue_mark && <WorkItemMarkIcon mark={notification.issue_mark} />}
+              <span className="line-clamp-1 w-full truncate overflow-hidden break-words whitespace-normal">
+                {notification?.data?.issue?.identifier}-{notification?.data?.issue?.sequence_id}&nbsp;
+                {notification?.data?.issue?.name}
+              </span>
             </div>
             <div className="flex-shrink-0">
               {notification?.snoozed_till ? (

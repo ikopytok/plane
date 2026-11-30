@@ -96,6 +96,8 @@ export type TInboxDuplicateIssueDetails = {
   id: string;
   sequence_id: string;
   name: string;
+  kind?: string | null;
+  product_type_id?: string | null;
 };
 
 export type TInboxIssuePaginationInfo = TPaginationInfo & {

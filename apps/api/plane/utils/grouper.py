@@ -9,6 +9,7 @@ from django.db.models import Q, UUIDField, Value, QuerySet, OuterRef, Subquery
 from django.db.models.functions import Coalesce
 
 # Module imports
+from plane.utils.work_item_marks import product_type_expression
 from plane.db.models import (
     Cycle,
     Issue,
@@ -83,6 +84,7 @@ def issue_queryset_grouper(
     default_annotations: Dict[str, Any] = {}
 
     default_annotations["kind"] = Coalesce("type__kind", Value("task"))
+    default_annotations["product_type_id"] = product_type_expression()
 
     for key, expression in annotations_map.items():
         if FIELD_MAPPER.get(key) in {group_by, sub_group_by}:
@@ -131,6 +133,7 @@ def issue_on_results(
         "state__group",
         "type_id",
         "kind",
+        "product_type_id",
     ]
 
     if "type__kind" in {group_by, sub_group_by}:

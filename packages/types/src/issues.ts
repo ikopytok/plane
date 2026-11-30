@@ -94,6 +94,8 @@ export interface IIssueActivity {
     priority: string | null;
     sequence_id: string;
     type_id: string;
+    kind?: string | null;
+    product_type_id?: string | null;
   } | null;
   new_identifier: string | null;
   new_value: string | null;

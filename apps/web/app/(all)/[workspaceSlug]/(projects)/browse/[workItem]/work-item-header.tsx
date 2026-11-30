@@ -20,6 +20,7 @@ import { useProject } from "@/hooks/store/use-project";
 // plane web imports
 import { CommonProjectBreadcrumbs } from "@/components/breadcrumbs/common";
 import { useProjectCrumbProps } from "@/components/breadcrumbs/use-project-crumb-props";
+import { WorkItemKindIcon, productTypeIdOf } from "@/components/products/kind-icon";
 
 export const WorkItemDetailsHeader = observer(function WorkItemDetailsHeader() {
   // router
@@ -59,6 +60,11 @@ export const WorkItemDetailsHeader = observer(function WorkItemDetailsHeader() {
             component={
               <BreadcrumbLink
                 label={projectDetails && issueDetails ? `${projectDetails.identifier}-${issueDetails.sequence_id}` : ""}
+                icon={
+                  issueDetails ? (
+                    <WorkItemKindIcon kind={issueDetails.kind} productTypeId={productTypeIdOf(issueDetails)} />
+                  ) : undefined
+                }
               />
             }
           />

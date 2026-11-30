@@ -25,6 +25,7 @@ import { usePlatformOS } from "@/hooks/use-platform-os";
 import { useTimeLineRelationOptions } from "@/components/relations";
 import type { TIssueRelationTypes } from "@plane/types";
 import type { TRelationObject } from "../issue-detail-widgets/relations";
+import { WorkItemKindIcon, productTypeIdOf } from "@/components/products/kind-icon";
 
 type TIssueRelationSelect = {
   className?: string;
@@ -119,6 +120,11 @@ export const IssueRelationSelect = observer(function IssueRelationSelect(props: 
                     key={relationIssueId}
                     className={`group flex items-center gap-1 rounded-sm px-1.5 pt-1 pb-1 leading-3 hover:bg-surface-2 ${currRelationOption?.className}`}
                   >
+                    <WorkItemKindIcon
+                      kind={currentIssue.kind}
+                      productTypeId={productTypeIdOf(currentIssue)}
+                      size={12}
+                    />
                     <Tooltip label={`Title: ${currentIssue.name}`} layout="stacked" disabled={isMobile}>
                       <Link
                         href={generateWorkItemLink({

@@ -26,6 +26,7 @@ import { ParentIssuesListModal } from "@/components/issues/parent-issues-list-mo
 import { useProjectEstimates } from "@/hooks/store/estimates";
 import { useUserProfile } from "@/hooks/store/user";
 import { usePlatformOS } from "@/hooks/use-platform-os";
+import { WorkItemKindIcon } from "@/components/products/kind-icon";
 
 type TInboxIssueProperties = {
   workspaceSlug: string;
@@ -180,6 +181,11 @@ export const InboxIssueProperties = observer(function InboxIssueProperties(props
                       className="flex h-full cursor-pointer items-center justify-between gap-1 rounded-sm border-[0.5px] border-strong px-2 py-0.5 text-caption-sm-regular hover:bg-layer-1"
                     >
                       <ParentOutline className="h-3 w-3 flex-shrink-0" />
+                      <WorkItemKindIcon
+                        kind={selectedParentIssue.type__kind}
+                        productTypeId={selectedParentIssue.product_detail__product_type_id}
+                        size={12}
+                      />
                       <span className="whitespace-nowrap">
                         {`${selectedParentIssue.project__identifier}-${selectedParentIssue.sequence_id}`}
                       </span>

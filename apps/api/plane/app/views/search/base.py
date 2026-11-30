@@ -117,6 +117,7 @@ class GlobalSearchEndpoint(BaseAPIView):
             "project_id",
             "workspace__slug",
             "type__kind",
+            "product_detail__product_type_id",
         )[:100]
 
     def filter_cycles(self, query, slug, project_id, workspace_search):
@@ -458,6 +459,7 @@ class SearchEndpoint(BaseAPIView):
                             "state_id",
                             "type_id",
                             "type__kind",
+                            "product_detail__product_type_id",
                         )[:count]
                     )
                     response_data["issue"] = list(issues)
@@ -671,6 +673,7 @@ class SearchEndpoint(BaseAPIView):
                             "state_id",
                             "type_id",
                             "type__kind",
+                            "product_detail__product_type_id",
                         )[:count]
                     )
                     response_data["issue"] = list(issues)

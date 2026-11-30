@@ -40,6 +40,8 @@ export type TIssueActivityIssueDetail = {
   start_date: string;
   target_date: string;
   is_draft: boolean;
+  kind?: string | null;
+  product_type_id?: string | null;
 };
 
 export type TIssueActivityUserDetail = {

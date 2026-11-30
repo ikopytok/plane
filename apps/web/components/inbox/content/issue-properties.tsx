@@ -31,6 +31,7 @@ import { IssueLabel } from "@/components/issues/issue-detail/label";
 import { useProject } from "@/hooks/store/use-project";
 import { useUserProfile } from "@/hooks/store/user";
 import { useAppRouter } from "@/hooks/use-app-router";
+import { WorkItemKindIcon } from "@/components/products/kind-icon";
 
 type Props = {
   workspaceSlug: string;
@@ -170,6 +171,11 @@ export const InboxIssueContentProperties = observer(function InboxIssueContentPr
                 >
                   <Tooltip label={duplicateIssueDetails?.name ?? ""} layout="stacked">
                     <span className="flex cursor-pointer items-center gap-1 rounded-sm bg-layer-1 px-1.5 py-1 pb-0.5 text-caption-sm-regular text-secondary">
+                      <WorkItemKindIcon
+                        kind={duplicateIssueDetails?.kind}
+                        productTypeId={duplicateIssueDetails?.product_type_id}
+                        size={12}
+                      />
                       {`${currentProjectDetails?.identifier}-${duplicateIssueDetails?.sequence_id}`}
                     </span>
                   </Tooltip>

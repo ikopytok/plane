@@ -25,6 +25,7 @@ import { usePlatformOS } from "@/hooks/use-platform-os";
 import { IssueIdentifier } from "@/components/issues/issue-detail/issue-identifier";
 // local imports
 import { ParentIssuesListModal } from "../parent-issues-list-modal";
+import { productTypeIdOf } from "@/components/products/kind-icon";
 
 type TIssueParentSelect = {
   className?: string;
@@ -111,6 +112,8 @@ export const IssueParentSelect = observer(function IssueParentSelect(props: TIss
                       issueTypeId={parentIssue.type_id}
                       projectIdentifier={parentIssueProjectDetails?.identifier}
                       issueSequenceId={parentIssue.sequence_id}
+                      kind={parentIssue.kind}
+                      productTypeId={productTypeIdOf(parentIssue)}
                       size="xs"
                       variant="secondary"
                     />

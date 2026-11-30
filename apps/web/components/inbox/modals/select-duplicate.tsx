@@ -26,6 +26,7 @@ import { useProject } from "@/hooks/store/use-project";
 import useDebounce from "@/hooks/use-debounce";
 // services
 import { ProjectService } from "@/services/project";
+import { WorkItemKindIcon } from "@/components/products/kind-icon";
 
 type Props = {
   isOpen: boolean;
@@ -102,7 +103,8 @@ export function SelectDuplicateInboxIssueModal(props: Props) {
                       backgroundColor: issue.state__color || "",
                     }}
                   />
-                  <span className="flex-shrink-0 text-caption-sm-regular text-secondary">
+                  <span className="flex flex-shrink-0 items-center gap-1 text-caption-sm-regular text-secondary">
+                    <WorkItemKindIcon kind={issue.type__kind} productTypeId={issue.product_detail__product_type_id} />
                     {getProjectById(issue?.project_id)?.identifier}-{issue.sequence_id}
                   </span>
                 </span>

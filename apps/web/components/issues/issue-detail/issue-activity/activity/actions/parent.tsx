@@ -10,6 +10,7 @@ import { ParentOutline } from "@makeplane/propel/icons";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 // components
 import { IssueActivityBlockComponent, IssueLink } from "./";
+import { WorkItemMarkIcon } from "@/components/products/kind-icon";
 
 type TIssueParentActivity = { activityId: string; showIssue?: boolean; ends: "top" | "bottom" | undefined };
 
@@ -31,11 +32,10 @@ export const IssueParentActivity = observer(function IssueParentActivity(props: 
     >
       <>
         {activity.new_value ? `set the parent to ` : `removed the parent `}
-        {activity.new_value ? (
-          <span className="font-medium text-primary">{activity.new_value}</span>
-        ) : (
-          <span className="font-medium text-primary">{activity.old_value}</span>
-        )}
+        <span className="inline-flex items-center gap-1 align-middle font-medium text-primary">
+          {activity.value_mark && <WorkItemMarkIcon mark={activity.value_mark} />}
+          {activity.new_value || activity.old_value}
+        </span>
         {showIssue && (activity.new_value ? ` for ` : ` from `)}
         {showIssue && <IssueLink activityId={activityId} />}.
       </>

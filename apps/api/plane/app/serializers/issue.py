@@ -12,6 +12,7 @@ from django.db import IntegrityError, transaction
 from rest_framework import serializers
 
 # Module imports
+from plane.utils.work_item_marks import marks_of, product_type_id_of
 from .base import BaseSerializer, DynamicBaseSerializer
 from .user import UserLiteSerializer
 from .state import StateLiteSerializer
@@ -59,8 +60,27 @@ from plane.utils.products import (
 )
 
 
-class IssueFlatSerializer(BaseSerializer):
+class WorkItemMarkMixin:
+    """The kind and the product type of a work item, to draw its icon. `mark_source` names the work item."""
+
+    mark_source = None
+
+    def _marked(self, obj):
+        return getattr(obj, self.mark_source) if self.mark_source else obj
+
+    def get_kind(self, obj):
+        issue = self._marked(obj)
+        return kind_of(issue) if issue else None
+
+    def get_product_type_id(self, obj):
+        issue = self._marked(obj)
+        return product_type_id_of(issue) if issue else None
+
+
+class IssueFlatSerializer(WorkItemMarkMixin, BaseSerializer):
     ## Contain only flat fields
+    kind = serializers.SerializerMethodField()
+    product_type_id = serializers.SerializerMethodField()
 
     class Meta:
         model = Issue
@@ -75,6 +95,8 @@ class IssueFlatSerializer(BaseSerializer):
             "sequence_id",
             "sort_order",
             "is_draft",
+            "kind",
+            "product_type_id",
         ]
 
 
@@ -363,12 +385,45 @@ class IssueCreateSerializer(WorkItemKindMixin, BaseSerializer):
         return instance
 
 
+RELATION_ACTIVITY_FIELDS = {
+    "blocking",
+    "blocked_by",
+    "duplicate",
+    "relates_to",
+    "start_before",
+    "start_after",
+    "finish_before",
+    "finish_after",
+    "implemented_by",
+    "implements",
+}
+
+
 class IssueActivitySerializer(BaseSerializer):
     actor_detail = UserLiteSerializer(read_only=True, source="actor")
     issue_detail = IssueFlatSerializer(read_only=True, source="issue")
     project_detail = ProjectLiteSerializer(read_only=True, source="project")
     workspace_detail = WorkspaceLiteSerializer(read_only=True, source="workspace")
     source_data = serializers.SerializerMethodField()
+    # the work item named by a parent or relation activity, to draw its icon
+    value_mark = serializers.SerializerMethodField()
+
+    def get_value_mark(self, obj):
+        if obj.field == "parent":
+            issue_id = obj.new_identifier if obj.new_value else obj.old_identifier
+        elif obj.field in RELATION_ACTIVITY_FIELDS:
+            issue_id = obj.old_identifier or obj.new_identifier
+        else:
+            return None
+        if not issue_id:
+            return None
+        # one query per work item, not per activity
+        cache = self.context.setdefault("value_marks", {})
+        key = str(issue_id)
+        if key not in cache:
+            cache.update(marks_of([key]))
+            cache.setdefault(key, None)
+        return cache[key]
 
     def get_source_data(self, obj):
         if hasattr(obj, "issue") and hasattr(obj.issue, "source_data") and obj.issue.source_data:
@@ -432,7 +487,10 @@ class IssueLabelSerializer(BaseSerializer):
         read_only_fields = ["workspace", "project"]
 
 
-class IssueRelationSerializer(BaseSerializer):
+class IssueRelationSerializer(WorkItemMarkMixin, BaseSerializer):
+    mark_source = "related_issue"
+    kind = serializers.SerializerMethodField()
+    product_type_id = serializers.SerializerMethodField()
     id = serializers.UUIDField(source="related_issue.id", read_only=True)
     project_id = serializers.PrimaryKeyRelatedField(source="related_issue.project_id", read_only=True)
     sequence_id = serializers.IntegerField(source="related_issue.sequence_id", read_only=True)
@@ -457,6 +515,8 @@ class IssueRelationSerializer(BaseSerializer):
             "state_id",
             "priority",
             "assignee_ids",
+            "kind",
+            "product_type_id",
             "created_by",
             "created_at",
             "updated_at",
@@ -472,7 +532,10 @@ class IssueRelationSerializer(BaseSerializer):
         ]
 
 
-class RelatedIssueSerializer(BaseSerializer):
+class RelatedIssueSerializer(WorkItemMarkMixin, BaseSerializer):
+    mark_source = "issue"
+    kind = serializers.SerializerMethodField()
+    product_type_id = serializers.SerializerMethodField()
     id = serializers.UUIDField(source="issue.id", read_only=True)
     project_id = serializers.PrimaryKeyRelatedField(source="issue.project_id", read_only=True)
     sequence_id = serializers.IntegerField(source="issue.sequence_id", read_only=True)
@@ -497,6 +560,8 @@ class RelatedIssueSerializer(BaseSerializer):
             "state_id",
             "priority",
             "assignee_ids",
+            "kind",
+            "product_type_id",
             "created_by",
             "created_at",
             "updated_by",
@@ -782,8 +847,10 @@ class IssueStateSerializer(DynamicBaseSerializer):
         fields = "__all__"
 
 
-class IssueIntakeSerializer(DynamicBaseSerializer):
+class IssueIntakeSerializer(WorkItemMarkMixin, DynamicBaseSerializer):
     label_ids = serializers.ListField(child=serializers.UUIDField(), required=False)
+    kind = serializers.SerializerMethodField()
+    product_type_id = serializers.SerializerMethodField()
 
     class Meta:
         model = Issue
@@ -796,12 +863,15 @@ class IssueIntakeSerializer(DynamicBaseSerializer):
             "created_at",
             "label_ids",
             "created_by",
+            "kind",
+            "product_type_id",
         ]
         read_only_fields = fields
 
 
 class IssueSerializer(DynamicBaseSerializer):
     kind = serializers.SerializerMethodField()
+    product_type_id = serializers.SerializerMethodField()
     # ids
     cycle_id = serializers.PrimaryKeyRelatedField(read_only=True)
     module_ids = serializers.ListField(child=serializers.UUIDField(), required=False)
@@ -845,11 +915,15 @@ class IssueSerializer(DynamicBaseSerializer):
             "archived_at",
             "type_id",
             "kind",
+            "product_type_id",
         ]
         read_only_fields = fields
 
     def get_kind(self, obj):
         return kind_of(obj)
+
+    def get_product_type_id(self, obj):
+        return product_type_id_of(obj)
 
     def validate(self, data):
         if (
@@ -900,6 +974,7 @@ class IssueListDetailSerializer(serializers.Serializer):
             "archived_at": instance.archived_at,
             "type_id": instance.type_id,
             "kind": kind_of(instance),
+            "product_type_id": product_type_id_of(instance),
             # Computed fields
             "cycle_id": instance.cycle_id,
             "module_ids": self.get_module_ids(instance),

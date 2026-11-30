@@ -8,7 +8,6 @@ import { observer } from "mobx-react";
 // plane types
 import { PriorityIcon, StateGroupIcon } from "@plane/blocks/icons";
 import { Icon } from "@makeplane/propel/components/icon";
-import { WorkItemsOutline } from "@makeplane/propel/icons";
 import { Tooltip } from "@makeplane/propel/components/tooltip";
 import type { TActivityEntityData, TIssueEntityData } from "@plane/types";
 import { EIssueServiceType } from "@plane/types";
@@ -72,25 +71,16 @@ export const RecentIssue = observer(function RecentIssue(props: BlockProps) {
       title={issueDetails?.name}
       prependTitleElement={
         <div className="flex flex-shrink-0 items-center gap-2">
-          {issueDetails.type ? (
-            <IssueIdentifier
-              size="xs"
-              issueTypeId={issueDetails?.type}
-              projectId={issueDetails?.project_id || ""}
-              projectIdentifier={issueDetails?.project_identifier || ""}
-              issueSequenceId={issueDetails?.sequence_id || ""}
-              variant="tertiary"
-            />
-          ) : (
-            <div className="flex items-center justify-center gap-1.5">
-              <div className="grid size-4 flex-shrink-0 place-items-center">
-                <WorkItemsOutline className="size-4 text-tertiary" />
-              </div>
-              <div className="text-caption-md-regular whitespace-nowrap text-tertiary">
-                {issueDetails?.project_identifier}-{issueDetails?.sequence_id}
-              </div>
-            </div>
-          )}
+          <IssueIdentifier
+            size="xs"
+            issueTypeId={issueDetails?.type}
+            projectId={issueDetails?.project_id || ""}
+            projectIdentifier={issueDetails?.project_identifier || ""}
+            issueSequenceId={issueDetails?.sequence_id || ""}
+            kind={issueDetails?.kind}
+            productTypeId={issueDetails?.product_type_id}
+            variant="tertiary"
+          />
         </div>
       }
       appendTitleElement={
