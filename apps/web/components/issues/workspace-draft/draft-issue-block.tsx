@@ -26,6 +26,7 @@ import { CreateUpdateIssueModal } from "../issue-modal/modal";
 import { WorkspaceDraftIssueDeleteIssueModal } from "./delete-modal";
 import { DraftIssueProperties } from "./draft-issue-properties";
 import { WorkspaceDraftIssueQuickActions } from "./quick-action";
+import { WorkItemKindIcon } from "@/components/products/kind-icon";
 
 type Props = {
   workspaceSlug: string;
@@ -154,6 +155,8 @@ export const DraftIssueBlock = observer(function DraftIssueBlock(props: Props) {
                 <div className="flex-shrink-0">
                   {issue.project_id && (
                     <div className="flex items-center space-x-2">
+                      {/* a draft is always a task */}
+                      <WorkItemKindIcon kind="task" />
                       <IdentifierText
                         identifier={projectIdentifier}
                         enableClickToCopyIdentifier
@@ -189,8 +192,8 @@ export const DraftIssueBlock = observer(function DraftIssueBlock(props: Props) {
               className={`relative flex min-w-0 flex-wrap ${isSidebarCollapsed ? "md:flex-shrink-0 md:flex-grow md:flex-nowrap md:overflow-hidden" : "lg:flex-shrink-0 lg:flex-grow lg:flex-nowrap lg:overflow-hidden"} items-center gap-2 whitespace-nowrap`}
               issue={issue}
               overflowBudgetPx={budgetPx}
-              updateIssue={async (projectId, issueId, data) => {
-                await updateIssue(workspaceSlug, issueId, data);
+              updateIssue={async (projectId, draftId, data) => {
+                await updateIssue(workspaceSlug, draftId, data);
               }}
             />
             <div

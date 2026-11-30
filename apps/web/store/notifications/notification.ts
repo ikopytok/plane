@@ -7,7 +7,7 @@
 /* eslint-disable no-useless-catch */
 import { set } from "lodash-es";
 import { action, computed, makeObservable, observable, runInAction } from "mobx";
-import type { IUserLite, TNotification, TNotificationData } from "@plane/types";
+import type { IUserLite, TNotification, TNotificationData, TWorkItemMark } from "@plane/types";
 // services
 import workspaceNotificationService from "@/services/workspace-notification.service";
 // store
@@ -49,6 +49,7 @@ export class Notification implements INotification {
   snoozed_till: string | undefined = undefined;
   is_inbox_issue: boolean | undefined = undefined;
   is_mentioned_notification: boolean | undefined = undefined;
+  issue_mark: TWorkItemMark | null | undefined = undefined;
   workspace: string | undefined = undefined;
   project: string | undefined = undefined;
   created_at: string | undefined = undefined;
@@ -80,6 +81,7 @@ export class Notification implements INotification {
       snoozed_till: observable.ref,
       is_inbox_issue: observable.ref,
       is_mentioned_notification: observable.ref,
+      issue_mark: observable.ref,
       workspace: observable.ref,
       project: observable.ref,
       created_at: observable.ref,
@@ -113,6 +115,7 @@ export class Notification implements INotification {
     this.snoozed_till = this.notification.snoozed_till;
     this.is_inbox_issue = this.notification.is_inbox_issue;
     this.is_mentioned_notification = this.notification.is_mentioned_notification;
+    this.issue_mark = this.notification.issue_mark;
     this.workspace = this.notification.workspace;
     this.project = this.notification.project;
     this.created_at = this.notification.created_at;

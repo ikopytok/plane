@@ -13,7 +13,7 @@ import useSWR from "swr";
 import type { TMeetingListItem, TWorkItemFilterExpression } from "@plane/types";
 import { cn, generateWorkItemLink } from "@plane/utils";
 // components
-import { KindIcon } from "@/components/products/kind-icon";
+import { WorkItemKindIcon } from "@/components/products/kind-icon";
 // hooks
 import { useProject } from "@/hooks/store/use-project";
 import { useTeam } from "@/hooks/store/use-team";
@@ -112,7 +112,7 @@ export const CalendarDayMeetings = observer(function CalendarDayMeetings(props: 
               { "text-tertiary line-through": meeting.state_group === "cancelled" }
             )}
           >
-            <KindIcon kind="meeting" />
+            <WorkItemKindIcon kind="meeting" />
             <span className="shrink-0 text-tertiary">
               {localTime(meeting.start_at, timeZone)}–{localTime(meeting.end_at, timeZone)}
             </span>

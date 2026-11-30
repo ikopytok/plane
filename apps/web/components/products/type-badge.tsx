@@ -36,8 +36,18 @@ const hash = (text: string): number => [...text].reduce((sum, char) => (sum * 31
 export const getTypeColor = (type: TProductType): string =>
   type.color || INITIAL_TYPES[type.name]?.color || COLORS[hash(type.id) % COLORS.length];
 
-export function ProductTypeIcon({ type, size = 14 }: { type: TProductType; size?: number }) {
-  if (type.logo_props?.in_use) return <Logo logo={type.logo_props} size={size} type="lucide" />;
+type TIconProps = {
+  type: TProductType;
+  size?: number;
+  /** Draws a chosen icon in the color of the type rather than in the icon's own color. */
+  useTypeColor?: boolean;
+};
+
+export function ProductTypeIcon({ type, size = 14, useTypeColor = false }: TIconProps) {
+  const logo = type.logo_props;
+  if (logo?.in_use === "icon" && logo.icon && useTypeColor)
+    return <Logo logo={{ ...logo, icon: { ...logo.icon, color: getTypeColor(type) } }} size={size} type="lucide" />;
+  if (logo?.in_use) return <Logo logo={logo} size={size} type="lucide" />;
   const Glyph = INITIAL_TYPES[type.name]?.Glyph ?? GLYPHS[hash(type.id) % GLYPHS.length];
   return <Glyph className="shrink-0" style={{ color: getTypeColor(type), width: size, height: size }} />;
 }
@@ -51,6 +61,18 @@ type Props = {
   useShortName?: boolean;
   title?: string;
   className?: string;
+};
+
+/**
+ * A tint of a product type's color over whatever ground an element has: a gradient lies on top of the
+ * background classes, so hover, selection and dragging still show. The border only where asked.
+ */
+export const productTint = (color: string, { hasBorder = true }: { hasBorder?: boolean } = {}): CSSProperties => {
+  const ground = `color-mix(in srgb, ${color} 14%, transparent)`;
+  return {
+    backgroundImage: `linear-gradient(${ground}, ${ground})`,
+    ...(hasBorder ? { borderColor: `color-mix(in srgb, ${color} 35%, transparent)` } : {}),
+  };
 };
 
 /** Icon and name of a product type on a tint of its color. Compact leaves the name to assistive technology. */

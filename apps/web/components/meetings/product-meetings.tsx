@@ -16,7 +16,7 @@ import { useProject } from "@/hooks/store/use-project";
 // services
 import { MeetingService } from "@/services/meeting.service";
 // components
-import { KindIcon } from "@/components/products/kind-icon";
+import { WorkItemKindIcon } from "@/components/products/kind-icon";
 // local imports
 import { formatMeetingTime } from "./time";
 import { useReaderTimezone } from "./use-reader-timezone";
@@ -62,7 +62,7 @@ export const ProductMeetings = observer(function ProductMeetings(props: Props) {
                 "text-tertiary line-through": meeting.state_group === "cancelled",
               })}
             >
-              <KindIcon kind="meeting" />
+              <WorkItemKindIcon kind="meeting" />
               <span className="shrink-0 text-tertiary">{formatMeetingTime(meeting, timeZone, currentLocale)}</span>
               <span className="truncate text-primary">{meeting.name}</span>
             </Link>

@@ -18,6 +18,7 @@ from rest_framework.response import Response
 from rest_framework import status
 
 # Module imports
+from plane.utils.work_item_marks import kind_expression, product_type_expression
 from .. import BaseViewSet
 from plane.app.serializers import IssueRelationSerializer, RelatedIssueSerializer
 from plane.app.permissions import ProjectEntityPermission, issue_hidden_from_guest
@@ -188,6 +189,8 @@ class IssueRelationViewSet(BaseViewSet):
                     ),
                     Value([], output_field=ArrayField(UUIDField())),
                 ),
+                kind=kind_expression(),
+                product_type_id=product_type_expression(),
             )
         ).distinct()
 
@@ -207,6 +210,8 @@ class IssueRelationViewSet(BaseViewSet):
             "created_by",
             "updated_by",
             "relation_type",
+            "kind",
+            "product_type_id",
         ]
 
         response_data = {

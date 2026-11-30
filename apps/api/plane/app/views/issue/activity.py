@@ -56,7 +56,7 @@ class IssueActivityEndpoint(BaseAPIView):
                 project_id=project_id,
             )
             .filter(**filters)
-            .select_related("actor", "workspace", "issue", "project")
+            .select_related("actor", "workspace", "issue", "issue__type", "issue__product_detail", "project")
         ).order_by("created_at")
         issue_comments = (
             IssueComment.objects.filter(issue_id=issue_id)

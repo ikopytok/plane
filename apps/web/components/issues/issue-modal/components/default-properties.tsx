@@ -336,6 +336,8 @@ export const IssueDefaultProperties = observer(function IssueDefaultProperties(p
                     issueTypeId={selectedParentIssue.type_id}
                     projectIdentifier={selectedParentIssue?.project__identifier}
                     issueSequenceId={selectedParentIssue.sequence_id}
+                    kind={selectedParentIssue.type__kind}
+                    productTypeId={selectedParentIssue.product_detail__product_type_id}
                     size="xs"
                   />
                 )}

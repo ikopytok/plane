@@ -14,6 +14,7 @@ import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useProject } from "@/hooks/store/use-project";
 // components
 import { IssueIdentifier } from "@/components/issues/issue-detail/issue-identifier";
+import { productTypeIdOf } from "@/components/products/kind-icon";
 
 type TIssueParentSiblingItem = {
   workspaceSlug: string;
@@ -55,6 +56,8 @@ export const IssueParentSiblingItem = observer(function IssueParentSiblingItem(p
               issueTypeId={issueDetail.type_id}
               projectIdentifier={projectDetails?.identifier}
               issueSequenceId={issueDetail.sequence_id}
+              kind={issueDetail.kind}
+              productTypeId={productTypeIdOf(issueDetail)}
               size="xs"
             />
           ) : undefined

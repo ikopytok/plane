@@ -34,6 +34,7 @@ import { usePlatformOS } from "@/hooks/use-platform-os";
 import type { TRenderQuickActions } from "../list/list-view-types";
 import { isIssueNew } from "../utils";
 import { IssueColumn } from "./issue-column";
+import { productTypeIdOf, useProductTint } from "@/components/products/kind-icon";
 
 interface Props {
   displayProperties: IIssueDisplayProperties;
@@ -206,6 +207,11 @@ const IssueRowDetails = observer(function IssueRowDetails(props: IssueRowDetails
   const { subIssues: subIssuesStore, issue } = useIssueDetail();
 
   const issueDetail = issue.getIssueById(issueId);
+  // a product's identifier and name on a tint of its type, without a border of its own beside the grid lines
+  const tint = useProductTint(
+    issueDetail ? { kind: issueDetail.kind, product_type_id: productTypeIdOf(issueDetail) } : undefined,
+    { hasBorder: false }
+  );
 
   const subIssueIndentation = `${spacingLeft}px`;
 
@@ -283,6 +289,8 @@ const IssueRowDetails = observer(function IssueRowDetails(props: IssueRowDetails
                 "shadow-[8px_22px_22px_10px_rgba(0,0,0,0.05)]": isScrolled.current,
               }
             )}
+            data-product-tint={tint ? "" : undefined}
+            style={tint}
           >
             {/* Identifier section - conditionally rendered */}
             {displayProperties?.key && (
@@ -386,6 +394,7 @@ const IssueRowDetails = observer(function IssueRowDetails(props: IssueRowDetails
       <td className="right-0 z-10 w-12 min-w-12 border-b-[0.5px] border-l-[0.5px] border-subtle bg-surface-1 shadow-direction-left md:sticky">
         <div className="flex items-center justify-center">
           {/* Revealed on row hover, while focused from the keyboard, and while its menu is open. */}
+          {/* oxlint-disable-next-line jsx_a11y/click-events-have-key-events, jsx_a11y/no-static-element-interactions */}
           <div
             className={cn(
               "opacity-0 transition-opacity group-hover/spreadsheet-row:opacity-100 focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100",

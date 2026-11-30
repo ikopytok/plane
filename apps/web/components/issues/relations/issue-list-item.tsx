@@ -28,6 +28,7 @@ import { IssueIdentifier } from "@/components/issues/issue-detail/issue-identifi
 // local imports
 import { useRelationOperations } from "../issue-detail-widgets/relations/helper";
 import { RelationIssueProperty } from "./properties";
+import { productTypeIdOf } from "@/components/products/kind-icon";
 
 type Props = {
   workspaceSlug: string;
@@ -86,13 +87,13 @@ export const RelationIssueListItem = observer(function RelationIssueListItem(pro
   });
 
   // handlers
-  const handleIssuePeekOverview = (issue: TIssue) => {
-    if (issue.is_epic) {
+  const handleIssuePeekOverview = (workItem: TIssue) => {
+    if (workItem.is_epic) {
       // open epics in new tab
       window.open(workItemLink, "_blank");
       return;
     }
-    handleRedirection(workspaceSlug, issue, isMobile);
+    handleRedirection(workspaceSlug, workItem, isMobile);
   };
 
   const handleEditIssue = (e: React.MouseEvent<HTMLElement, MouseEvent>) => {
@@ -141,6 +142,8 @@ export const RelationIssueListItem = observer(function RelationIssueListItem(pro
                     issueTypeId={issue.type_id}
                     projectIdentifier={projectDetail.identifier}
                     issueSequenceId={issue.sequence_id}
+                    kind={issue.kind}
+                    productTypeId={productTypeIdOf(issue)}
                     size="xs"
                     variant="secondary"
                   />

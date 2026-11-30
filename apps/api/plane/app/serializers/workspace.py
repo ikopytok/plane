@@ -6,6 +6,7 @@
 from rest_framework import serializers
 
 # Module imports
+from plane.utils.work_item_marks import kind_of_issue, product_type_id_of
 from .base import BaseSerializer, DynamicBaseSerializer
 from .user import UserLiteSerializer, UserAdminLiteSerializer
 
@@ -277,6 +278,8 @@ class WorkspaceUserLinkSerializer(BaseSerializer):
 class IssueRecentVisitSerializer(serializers.ModelSerializer):
     project_identifier = serializers.SerializerMethodField()
     assignees = serializers.SerializerMethodField()
+    kind = serializers.SerializerMethodField()
+    product_type_id = serializers.SerializerMethodField()
 
     class Meta:
         model = Issue
@@ -290,7 +293,15 @@ class IssueRecentVisitSerializer(serializers.ModelSerializer):
             "sequence_id",
             "project_id",
             "project_identifier",
+            "kind",
+            "product_type_id",
         ]
+
+    def get_kind(self, obj):
+        return kind_of_issue(obj)
+
+    def get_product_type_id(self, obj):
+        return product_type_id_of(obj)
 
     def get_project_identifier(self, obj):
         project = obj.project

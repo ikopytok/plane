@@ -24,6 +24,7 @@ import { useProjectInbox } from "@/hooks/store/use-project-inbox";
 import { usePlatformOS } from "@/hooks/use-platform-os";
 // local imports
 import { InboxIssueStatus } from "../inbox-issue-status";
+import { WorkItemKindIcon } from "@/components/products/kind-icon";
 
 type InboxIssueListItemProps = {
   workspaceSlug: string;
@@ -74,7 +75,9 @@ export const InboxIssueListItem = observer(function InboxIssueListItem(props: In
         >
           <div className="space-y-2">
             <div className="relative flex items-center justify-between gap-2">
-              <div className="flex-shrink-0 text-caption-sm-medium text-tertiary">
+              <div className="flex flex-shrink-0 items-center gap-1 text-caption-sm-medium text-tertiary">
+                {/* an intake item is always a task */}
+                <WorkItemKindIcon kind="task" />
                 {projectIdentifier}-{issue.sequence_id}
               </div>
               <div className="flex items-center gap-2">

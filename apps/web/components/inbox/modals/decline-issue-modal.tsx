@@ -12,6 +12,7 @@ import type { TIssue } from "@plane/types";
 import { ConfirmDialog } from "@plane/blocks/dialog";
 // hooks
 import { useProject } from "@/hooks/store/use-project";
+import { WorkItemKindIcon } from "@/components/products/kind-icon";
 
 type Props = {
   data: Partial<TIssue>;
@@ -57,7 +58,8 @@ export function DeclineIssueModal(props: Props) {
       content={
         <>
           Are you sure you want to decline work item{" "}
-          <span className="font-medium break-words text-primary">
+          <span className="inline-flex items-center gap-1 align-middle font-medium break-words text-primary">
+            <WorkItemKindIcon kind="task" />
             {projectDetails?.identifier}-{data?.sequence_id}
           </span>
           {""}? This action cannot be undone.

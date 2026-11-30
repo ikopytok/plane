@@ -14,6 +14,7 @@ import { useTimeLineRelationOptions } from "@/components/relations";
 // local helpers
 import { IssueActivityBlockComponent } from "./";
 import { getRelationActivityContent } from "./helpers/activity";
+import { WorkItemMarkIcon } from "@/components/products/kind-icon";
 
 type TIssueRelationActivity = { activityId: string; ends: "top" | "bottom" | undefined };
 
@@ -36,11 +37,10 @@ export const IssueRelationActivity = observer(function IssueRelationActivity(pro
       ends={ends}
     >
       {activityContent}
-      {activity.old_value === "" ? (
-        <span className="font-medium text-primary">{activity.new_value}.</span>
-      ) : (
-        <span className="font-medium text-primary">{activity.old_value}.</span>
-      )}
+      <span className="inline-flex items-center gap-1 align-middle font-medium text-primary">
+        {activity.value_mark && <WorkItemMarkIcon mark={activity.value_mark} />}
+        {activity.old_value === "" ? activity.new_value : activity.old_value}.
+      </span>
     </IssueActivityBlockComponent>
   );
 });

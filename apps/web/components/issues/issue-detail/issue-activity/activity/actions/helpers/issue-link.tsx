@@ -9,6 +9,7 @@ import { generateWorkItemLink } from "@plane/utils";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { usePlatformOS } from "@/hooks/use-platform-os";
+import { WorkItemKindIcon } from "@/components/products/kind-icon";
 
 type TIssueLink = {
   activityId: string;
@@ -45,6 +46,9 @@ export function IssueLink(props: TIssueLink) {
         rel={activity.issue === null ? "" : "noopener noreferrer"}
         className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
       >
+        {activity.issue_detail && (
+          <WorkItemKindIcon kind={activity.issue_detail.kind} productTypeId={activity.issue_detail.product_type_id} />
+        )}
         {activity.issue_detail
           ? `${activity.project_detail.identifier}-${activity.issue_detail.sequence_id}`
           : "Work items"}{" "}

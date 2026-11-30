@@ -6,6 +6,7 @@
 
 // local imports
 import type { EInboxIssueSource } from "../../inbox";
+import type { TWorkItemMark } from "../../product";
 import type {
   TIssueActivityWorkspaceDetail,
   TIssueActivityProjectDetail,
@@ -36,6 +37,8 @@ export type TIssueActivity = {
   comment: string | undefined;
   old_identifier: string | undefined;
   new_identifier: string | undefined;
+  /** The work item a parent or relation activity names, to draw its icon. */
+  value_mark?: TWorkItemMark | null;
   epoch: number;
   issue_comment: string | null;
   source_data: {

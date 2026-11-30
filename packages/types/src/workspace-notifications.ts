@@ -5,6 +5,7 @@
  */
 
 import type { ENotificationFilterType } from "./enums";
+import type { TWorkItemMark } from "./product";
 import type { IUserLite } from "./users";
 
 // filters
@@ -58,6 +59,8 @@ export type TNotification = {
   snoozed_till: string | undefined;
   is_inbox_issue: boolean | undefined;
   is_mentioned_notification: boolean | undefined;
+  /** The kind and product type of the work item, read when the notification is listed. */
+  issue_mark?: TWorkItemMark | null;
   workspace: string | undefined;
   project: string | undefined;
   created_at: string | undefined;

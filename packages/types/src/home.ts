@@ -42,6 +42,8 @@ export type TIssueEntityData = {
   project_id: string;
   project_identifier: string;
   is_epic: boolean;
+  kind?: string | null;
+  product_type_id?: string | null;
 };
 
 export type TActivityEntityData = {

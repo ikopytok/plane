@@ -50,6 +50,7 @@ import { DeleteInboxIssueModal } from "../modals/delete-issue-modal";
 import { SelectDuplicateInboxIssueModal } from "../modals/select-duplicate";
 import { InboxIssueSnoozeModal } from "../modals/snooze-issue-modal";
 import { InboxIssueActionsMobileHeader } from "./inbox-issue-mobile-header";
+import { WorkItemKindIcon } from "@/components/products/kind-icon";
 
 type TInboxIssueActionsHeader = {
   workspaceSlug: string;
@@ -165,9 +166,8 @@ export const InboxIssueActionsHeader = observer(function InboxIssueActionsHeader
 
   const handleInboxIssueDelete = async () => {
     if (!inboxIssue || !currentInboxIssueId) return;
-    await deleteInboxIssue(workspaceSlug, projectId, currentInboxIssueId).then(() => {
-      if (!isNotificationEmbed) router.push(`/${workspaceSlug}/projects/${projectId}/intake`);
-    });
+    await deleteInboxIssue(workspaceSlug, projectId, currentInboxIssueId);
+    if (!isNotificationEmbed) router.push(`/${workspaceSlug}/projects/${projectId}/intake`);
   };
 
   const handleIssueSnoozeAction = async () => {
@@ -308,7 +308,8 @@ export const InboxIssueActionsHeader = observer(function InboxIssueActionsHeader
             </button>
           )}
           {issue?.project_id && issue.sequence_id && (
-            <h3 className="flex-shrink-0 text-body-sm-medium text-tertiary">
+            <h3 className="flex flex-shrink-0 items-center gap-1 text-body-sm-medium text-tertiary">
+              <WorkItemKindIcon kind="task" />
               {getProjectById(issue.project_id)?.identifier}-{issue.sequence_id}
             </h3>
           )}

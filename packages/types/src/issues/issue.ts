@@ -79,6 +79,8 @@ export type TBaseIssue = {
   is_draft: boolean;
   is_epic?: boolean;
   kind?: TWorkItemKind;
+  /** The type of the product part; counts only while the work item is a product. */
+  product_type_id?: string | null;
   is_intake?: boolean;
 };
 

@@ -16,7 +16,7 @@ import { ChevronDownOutline } from "@makeplane/propel/icons";
 import { useTranslation } from "@plane/i18n";
 import { cn } from "@plane/utils";
 // components
-import { KindIcon } from "@/components/products/kind-icon";
+import { WorkItemKindIcon } from "@/components/products/kind-icon";
 // services
 import { ProductService } from "@/services/product.service";
 // local imports
@@ -73,7 +73,7 @@ export const ProjectProducts = observer(function ProjectProducts({ projectId, pa
               }
               aria-current={isLast("product", product.id) ? "page" : undefined}
             >
-              <KindIcon kind="product" />
+              <WorkItemKindIcon kind="product" productTypeId={product.product_type_id} />
               <ListItemLabel render={<span className={treeLevelClass("product", isLast("product", product.id))} />}>
                 {product.name}
               </ListItemLabel>

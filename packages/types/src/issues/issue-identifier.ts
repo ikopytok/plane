@@ -27,6 +27,7 @@ export type TIssueIdentifierWithDetails = TIssueIdentifierBaseProps & {
   projectIdentifier: string;
   issueSequenceId: string | number;
   kind?: string | null;
+  productTypeId?: string | null;
 };
 
 export type TIssueIdentifierProps = TIssueIdentifierFromStore | TIssueIdentifierWithDetails;

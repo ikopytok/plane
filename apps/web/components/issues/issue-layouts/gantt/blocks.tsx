@@ -10,7 +10,7 @@ import { useParams } from "next/navigation";
 import { Popover, PopoverContent, PopoverTrigger } from "@makeplane/propel/components/popover";
 import { Tooltip } from "@makeplane/propel/components/tooltip";
 import { ControlLink } from "@plane/blocks/layout";
-import { findTotalDaysInRange, generateWorkItemLink } from "@plane/utils";
+import { cn, generateWorkItemLink } from "@plane/utils";
 // components
 import { SIDEBAR_WIDTH } from "@/components/gantt-chart/constants";
 import { IssueIdentifier } from "@/components/issues/issue-detail/issue-identifier";
@@ -26,6 +26,7 @@ import { usePlatformOS } from "@/hooks/use-platform-os";
 import { WorkItemPreviewCard } from "../../preview-card";
 import { getBlockViewDetails } from "../utils";
 import type { GanttStoreType } from "./base-gantt-root";
+import { productTypeIdOf, useProductTint } from "@/components/products/kind-icon";
 
 type Props = {
   issueId: string;
@@ -54,8 +55,6 @@ export const IssueGanttBlock = observer(function IssueGanttBlock(props: Props) {
   const { blockStyle } = getBlockViewDetails(issueDetails, stateDetails?.color ?? "");
 
   const handleIssuePeekOverview = () => handleRedirection(workspaceSlug, issueDetails, isMobile);
-
-  const duration = findTotalDaysInRange(issueDetails?.start_date, issueDetails?.target_date) || 0;
 
   return (
     <Popover>
@@ -116,6 +115,10 @@ export const IssueGanttSidebarBlock = observer(function IssueGanttSidebarBlock(p
   // derived values
   const issueDetails = getIssueById(issueId);
   const projectIdentifier = getProjectIdentifierById(issueDetails?.project_id);
+  // a product's identifier and name on a tint of its type, inside the cell
+  const tint = useProductTint(
+    issueDetails ? { kind: issueDetails.kind, product_type_id: productTypeIdOf(issueDetails) } : undefined
+  );
 
   const handleIssuePeekOverview = (e: any) => {
     e.stopPropagation(true);
@@ -140,7 +143,14 @@ export const IssueGanttSidebarBlock = observer(function IssueGanttSidebarBlock(p
       className="line-clamp-1 w-full cursor-pointer text-body-xs-regular text-primary"
       disabled={!!issueDetails?.tempId}
     >
-      <div className="relative flex h-full w-full cursor-pointer items-center gap-2">
+      <div
+        data-product-tint={tint ? "" : undefined}
+        className={cn(
+          "relative flex h-full w-full cursor-pointer items-center gap-2",
+          tint && "h-8 rounded-sm border px-1.5"
+        )}
+        style={tint}
+      >
         {issueDetails?.project_id && (
           <IssueIdentifier
             issueId={issueDetails.id}

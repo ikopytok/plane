@@ -23,6 +23,7 @@ import { ProjectBreadcrumb } from "@/components/breadcrumbs/project";
 import { useProjectCrumbProps } from "@/components/breadcrumbs/use-project-crumb-props";
 // services
 import { IssueService } from "@/services/issue";
+import { WorkItemKindIcon, productTypeIdOf } from "@/components/products/kind-icon";
 
 const issueService = new IssueService();
 
@@ -74,6 +75,11 @@ export const ProjectArchivedIssueDetailsHeader = observer(function ProjectArchiv
                   currentProjectDetails && issueDetails
                     ? `${currentProjectDetails.identifier}-${issueDetails.sequence_id}`
                     : ""
+                }
+                icon={
+                  issueDetails ? (
+                    <WorkItemKindIcon kind={issueDetails.kind} productTypeId={productTypeIdOf(issueDetails)} />
+                  ) : undefined
                 }
               />
             }

@@ -138,6 +138,7 @@ export function ExistingIssuesListModal(props: Props) {
 
   useEffect(() => {
     handleSearch();
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- the search runs again only when its inputs change
   }, [debouncedSearchTerm, isOpen, isWorkspaceLevel, projectId, workspaceSlug]);
 
   const filteredIssues = issues.filter((issue) => !shouldHideIssue?.(issue));
@@ -219,6 +220,8 @@ export function ExistingIssuesListModal(props: Props) {
                       issueTypeId={issue.type_id}
                       projectIdentifier={issue.project__identifier}
                       issueSequenceId={issue.sequence_id}
+                      kind={issue.type__kind}
+                      productTypeId={issue.product_detail__product_type_id}
                       size="xs"
                       variant="secondary"
                     />
@@ -288,6 +291,8 @@ export function ExistingIssuesListModal(props: Props) {
                               issueTypeId={issue.type_id}
                               projectIdentifier={issue.project__identifier}
                               issueSequenceId={issue.sequence_id}
+                              kind={issue.type__kind}
+                              productTypeId={issue.product_detail__product_type_id}
                               size="xs"
                               variant="secondary"
                             />

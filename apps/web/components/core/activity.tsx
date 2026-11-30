@@ -35,6 +35,7 @@ import { renderFormattedDate, generateWorkItemLink, capitalizeFirstLetter } from
 // helpers
 import { useLabel } from "@/hooks/store/use-label";
 import { usePlatformOS } from "@/hooks/use-platform-os";
+import { WorkItemKindIcon } from "@/components/products/kind-icon";
 // types
 
 export function IssueLink({ activity }: { activity: IIssueActivity }) {
@@ -64,7 +65,10 @@ export function IssueLink({ activity }: { activity: IIssueActivity }) {
           rel={activity.issue === null ? "" : "noopener noreferrer"}
           className="inline items-center gap-1 font-medium text-primary hover:underline"
         >
-          <span className="whitespace-nowrap">{`${activity.project_detail.identifier}-${activity.issue_detail.sequence_id}`}</span>{" "}
+          <span className="inline-flex items-center gap-1 align-middle whitespace-nowrap">
+            <WorkItemKindIcon kind={activity.issue_detail.kind} productTypeId={activity.issue_detail.product_type_id} />
+            {`${activity.project_detail.identifier}-${activity.issue_detail.sequence_id}`}
+          </span>{" "}
           <span className="font-regular break-all">{activity.issue_detail?.name}</span>
         </a>
       ) : (

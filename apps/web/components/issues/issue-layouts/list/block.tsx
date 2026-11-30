@@ -33,6 +33,7 @@ import type { TSelectionHelper } from "@/hooks/use-multiple-select";
 import { usePlatformOS } from "@/hooks/use-platform-os";
 import { calculateIdentifierWidth } from "../utils";
 import type { TRenderQuickActions } from "./list-view-types";
+import { productTypeIdOf, useProductTint } from "@/components/products/kind-icon";
 
 interface IssueBlockProps {
   issueId: string;
@@ -109,6 +110,8 @@ export const IssueBlock = observer(function IssueBlock(props: IssueBlockProps) {
   const isDraggingAllowed = canDrag && canEditIssueProperties;
 
   const { isMobile } = usePlatformOS();
+  // a product's identifier and name on a tint of its type
+  const tint = useProductTint(issue ? { kind: issue.kind, product_type_id: productTypeIdOf(issue) } : undefined);
   // Room for the property chips while the row is single-line (`md:flex-row` / `lg:flex-row` below).
   const { rowRef, leadingRef, quickActionsRef, budgetPx } = useListRowPropertiesBudget({
     enabled: !!issue && !issue.tempId,
@@ -213,7 +216,14 @@ export const IssueBlock = observer(function IssueBlock(props: IssueBlockProps) {
         }}
       >
         <div className="flex w-full gap-2 truncate">
-          <div className="flex flex-grow items-center gap-0.5 truncate">
+          <div
+            data-product-tint={tint ? "" : undefined}
+            className={cn(
+              "flex flex-grow items-center gap-0.5 truncate",
+              tint && "-my-1 max-w-fit rounded-sm border py-1 pr-2"
+            )}
+            style={tint}
+          >
             <div ref={leadingRef} className="flex items-center gap-1" style={isSubIssue ? { marginLeft } : {}}>
               {/* select checkbox */}
               {projectId && canSelectIssues && !isEpic && (

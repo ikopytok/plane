@@ -224,7 +224,7 @@ class WorkspaceViewIssuesViewSet(BaseViewSet):
                 .annotate(count=Func(F("id"), function="Count"))
                 .values("count")
             )
-            .select_related("type")
+            .select_related("type", "product_detail")
             .prefetch_related(
                 Prefetch(
                     "issue_assignee",

@@ -6,6 +6,7 @@
 from .base import BaseSerializer
 from .user import UserLiteSerializer
 from plane.db.models import Notification, UserNotificationPreference
+from plane.utils.work_item_marks import marks_of
 
 # Third Party imports
 from rest_framework import serializers
@@ -16,6 +17,17 @@ class NotificationSerializer(BaseSerializer):
     is_inbox_issue = serializers.BooleanField(read_only=True)
     is_intake_issue = serializers.BooleanField(read_only=True)
     is_mentioned_notification = serializers.BooleanField(read_only=True)
+    # the kind and product type of the work item, read now, so older notifications get the icon too
+    issue_mark = serializers.SerializerMethodField()
+
+    def get_issue_mark(self, obj):
+        if not obj.entity_identifier:
+            return None
+        if "issue_marks" not in self.context:
+            # every notification of the page at once
+            page = self.parent.instance if self.parent is not None else [obj]
+            self.context["issue_marks"] = marks_of([item.entity_identifier for item in page])
+        return self.context["issue_marks"].get(str(obj.entity_identifier))
 
     class Meta:
         model = Notification

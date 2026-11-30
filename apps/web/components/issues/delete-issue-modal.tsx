@@ -18,6 +18,7 @@ import { ConfirmDialog } from "@plane/blocks/dialog";
 import { useIssues } from "@/hooks/store/use-issues";
 import { useProject } from "@/hooks/store/use-project";
 import { useUser, useUserPermissions } from "@/hooks/store/user";
+import { WorkItemKindIcon, productTypeIdOf } from "@/components/products/kind-icon";
 
 type Props = {
   isOpen: boolean;
@@ -119,7 +120,8 @@ export const DeleteIssueModal = observer(function DeleteIssueModal(props: Props)
         <>
           {/* TODO: Translate here */}
           {`Are you sure you want to delete ${isEpic ? "epic" : "work item"} `}
-          <span className="font-medium break-words text-primary">
+          <span className="inline-flex items-center gap-1 align-middle font-medium break-words text-primary">
+            {issue && "kind" in issue && <WorkItemKindIcon kind={issue.kind} productTypeId={productTypeIdOf(issue)} />}
             {projectDetails?.identifier}-{issue?.sequence_id}
           </span>
           {` ? All of the data related to the ${isEpic ? "epic" : "work item"} will be permanently removed. This action cannot be undone.`}
