@@ -17,6 +17,8 @@ import { useTranslation } from "@plane/i18n";
 import { cn } from "@plane/utils";
 // components
 import { WorkItemKindIcon } from "@/components/products/kind-icon";
+import { getTypeColor, productTint } from "@/components/products/type-badge";
+import { useProductTypes } from "@/hooks/use-product-types";
 // services
 import { ProductService } from "@/services/product.service";
 // local imports
@@ -55,6 +57,7 @@ export const ProjectProducts = observer(function ProjectProducts({ projectId, pa
   const { select, isLast } = useTreeSelection();
   const { t } = useTranslation();
   const slug = workspaceSlug?.toString() ?? "";
+  const { typeMap } = useProductTypes(slug);
   const { data: products, isLoading } = useSWR(slug ? `SIDEBAR_PROJECT_PRODUCTS_${slug}_${projectId}` : null, () =>
     productService.list(slug, { project_id: projectId })
   );
@@ -65,6 +68,9 @@ export const ProjectProducts = observer(function ProjectProducts({ projectId, pa
     <div className="flex w-full flex-col gap-px pl-6">
       {products?.map((product) => {
         const href = `/${slug}/browse/${product.project_identifier}-${product.sequence_id}/`;
+        const type = typeMap[product.product_type_id];
+        // the icon and the name on a plate of the type's color, the way the views show a product
+        const tint = type ? productTint(getTypeColor(type)) : undefined;
         return (
           <ListItem key={product.id} density="comfortable">
             <ListItemLink
@@ -73,10 +79,19 @@ export const ProjectProducts = observer(function ProjectProducts({ projectId, pa
               }
               aria-current={isLast("product", product.id) ? "page" : undefined}
             >
-              <WorkItemKindIcon kind="product" productTypeId={product.product_type_id} />
-              <ListItemLabel render={<span className={treeLevelClass("product", isLast("product", product.id))} />}>
-                {product.name}
-              </ListItemLabel>
+              <span
+                data-product-tint={tint ? "" : undefined}
+                className={cn(
+                  "flex max-w-full min-w-0 items-center gap-1.5",
+                  tint && "rounded-sm border px-1.5 py-0.5"
+                )}
+                style={tint}
+              >
+                <WorkItemKindIcon kind="product" productTypeId={product.product_type_id} />
+                <ListItemLabel render={<span className={treeLevelClass("product", isLast("product", product.id))} />}>
+                  {product.name}
+                </ListItemLabel>
+              </span>
             </ListItemLink>
           </ListItem>
         );

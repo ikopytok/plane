@@ -13,7 +13,7 @@ import type { TBoardProduct, TBoardState } from "@plane/types";
 import { ProductPriorityBadge } from "@/components/products/priority-badge";
 // local imports
 import { DEADLINE_BAR_TEXT, formatBoardDate, getDeadlineBarColor, groupBy, useDeadlineLabel } from "./board";
-import { timelineName, useBoardFields, useFieldValue } from "./board-fields";
+import { shortText, timelineName, useBoardFields, useFieldValue } from "./board-fields";
 import { BoardDaysLeft } from "./deadline-badge";
 import type { TGrouping, TScale } from "./board";
 import type { TSave } from "./fields";
@@ -75,7 +75,15 @@ export const BoardTimelineView = observer(function BoardTimelineView(props: Prop
   const names = useBoardNames(workspaceSlug);
   const deadlineLabel = useDeadlineLabel();
   const { fields } = useBoardFields(workspaceSlug, "timeline");
-  const renderValue = useFieldValue({ workspaceSlug, states, save, onOpen, formatName: timelineName });
+  const renderValue = useFieldValue({
+    workspaceSlug,
+    states,
+    save,
+    onOpen,
+    formatName: timelineName,
+    formatComment: shortText,
+    hideEmpty: true,
+  });
 
   const groupKey = (product: TBoardProduct) => {
     const parts = [product.team_id];
@@ -114,15 +122,20 @@ export const BoardTimelineView = observer(function BoardTimelineView(props: Prop
       renderLabel={(product) => (
         // the fields flow as words: each as wide as its content, on the next line only when it does not fit
         <span className="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          {fields.map((field) => (
-            <span
-              key={field}
-              data-field={field}
-              className="flex max-w-full min-w-0 shrink-0 items-center overflow-hidden"
-            >
-              {renderValue(field, product)}
-            </span>
-          ))}
+          {fields.map((field) => {
+            // an empty field is left out with its room
+            const value = renderValue(field, product);
+            if (value === null) return null;
+            return (
+              <span
+                key={field}
+                data-field={field}
+                className="flex max-w-full min-w-0 shrink-0 items-center overflow-hidden"
+              >
+                {value}
+              </span>
+            );
+          })}
         </span>
       )}
     />
