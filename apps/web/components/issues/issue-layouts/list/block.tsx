@@ -34,6 +34,7 @@ import { usePlatformOS } from "@/hooks/use-platform-os";
 import { calculateIdentifierWidth } from "../utils";
 import type { TRenderQuickActions } from "./list-view-types";
 import { productTypeIdOf, useProductTint } from "@/components/products/kind-icon";
+import { WorkItemNameTooltip } from "@/components/issues/name-tooltip";
 
 interface IssueBlockProps {
   issueId: string;
@@ -284,9 +285,9 @@ export const IssueBlock = observer(function IssueBlock(props: IssueBlockProps) {
               )}
             </div>
 
-            <Tooltip label={issue.name} layout="stacked" align="start" disabled={isCurrentBlockDragging || isMobile}>
+            <WorkItemNameTooltip issue={issue} align="start" disabled={isCurrentBlockDragging || isMobile}>
               <p className="cursor-pointer truncate text-body-xs-medium text-primary">{issue.name}</p>
-            </Tooltip>
+            </WorkItemNameTooltip>
           </div>
           {!issue?.tempId && (
             <div

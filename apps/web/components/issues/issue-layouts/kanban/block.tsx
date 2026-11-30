@@ -15,7 +15,6 @@ import { MoreHorizontalOutline } from "@makeplane/propel/icons";
 import { useOutsideClickDetector } from "@plane/hooks";
 // types
 import { setToast } from "@plane/blocks/toast";
-import { Tooltip } from "@makeplane/propel/components/tooltip";
 import type { TIssue, IIssueDisplayProperties, IIssueMap } from "@plane/types";
 import { EIssueServiceType } from "@plane/types";
 // ui
@@ -36,6 +35,7 @@ import { usePlatformOS } from "@/hooks/use-platform-os";
 import type { TRenderQuickActions } from "../list/list-view-types";
 import { IssueProperties } from "../properties/all-properties";
 import { productTypeIdOf, useProductTint } from "@/components/products/kind-icon";
+import { WorkItemNameTooltip } from "@/components/issues/name-tooltip";
 
 interface IssueBlockProps {
   issueId: string;
@@ -125,11 +125,11 @@ const KanbanIssueDetailsBlock = observer(function KanbanIssueDetailsBlock(props:
         </div>
       </div>
 
-      <Tooltip label={issue.name} layout="stacked" disabled={isMobile}>
+      <WorkItemNameTooltip issue={issue} disabled={isMobile}>
         <div className="w-full text-body-sm-medium break-words text-primary">
           <span>{issue.name}</span>
         </div>
-      </Tooltip>
+      </WorkItemNameTooltip>
 
       <IssueProperties
         className="flex flex-wrap items-center gap-2 whitespace-nowrap text-tertiary"

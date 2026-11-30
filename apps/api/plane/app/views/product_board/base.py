@@ -18,15 +18,27 @@ from rest_framework.response import Response
 from plane.app.permissions import ROLE, allow_permission, can_see_product_board, is_workspace_admin
 from plane.app.serializers import IssueCreateSerializer, IssueDetailSerializer
 from plane.app.views.base import BaseAPIView
-from plane.db.models import Issue, IssueSubscriber, State
+from plane.db.models import Issue, IssueSubscriber, ProjectMember, State
 from plane.utils.issue_updates import record_issue_update
 from plane.utils.product_board import BoardReader, board_products, product_contents
 
 PAGE_SIZE = 500
 
-# Field of the request -> where its current value is on the board.
-EDITABLE = ("start_date", "target_date", "state_id", "priority", "manual_progress", "status_comment")
-DETAIL_FIELDS = ("priority", "manual_progress", "status_comment")
+# Field of the request -> where its current value is on the board. The card on the board edits all of them;
+# a field added to the card is added here too.
+EDITABLE = (
+    "name",
+    "description_html",
+    "product_type_id",
+    "owner_id",
+    "start_date",
+    "target_date",
+    "state_id",
+    "priority",
+    "manual_progress",
+    "status_comment",
+)
+DETAIL_FIELDS = ("product_type_id", "owner_id", "priority", "manual_progress", "status_comment")
 
 
 def is_true(value):
@@ -132,6 +144,9 @@ class ProductBoardDetailEndpoint(ProductBoardBaseView):
                 return Response(
                     {"error": "You don't have the required permissions."}, status=status.HTTP_403_FORBIDDEN
                 )
+            if "description_html" in changes:
+                # the rows of the board do not carry the description
+                row["description_html"] = Issue.objects.values_list("description_html", flat=True).get(pk=pk)
             stale = sorted(key for key in changes if self.differs(row[key], expected[key]))
             if stale:
                 return Response(
@@ -166,6 +181,29 @@ class ProductBoardDetailEndpoint(ProductBoardBaseView):
             return "" if value is None else str(value)
 
         return plain(current) != plain(expected)
+
+
+class ProductBoardOwnersEndpoint(ProductBoardBaseView):
+    @allow_permission([ROLE.ADMIN, ROLE.MEMBER], level="WORKSPACE")
+    def get(self, request, slug, pk):
+        """Who may own the product: active members of its project. The editor may not be one of them."""
+        refused = self.check_board(request, slug)
+        if refused:
+            return refused
+        row = self.get_row(self.get_reader(request, slug), slug, pk)
+        if row is None:
+            return Response({"error": "The product does not exist."}, status=status.HTTP_404_NOT_FOUND)
+        if not row["can_edit"]:
+            return Response({"error": "You don't have the required permissions."}, status=status.HTTP_403_FORBIDDEN)
+        members = (
+            ProjectMember.objects.filter(project_id=row["project_id"], is_active=True, role__gte=ROLE.MEMBER.value)
+            .select_related("member")
+            .order_by("member__display_name")
+        )
+        return Response(
+            [{"id": str(member.member_id), "display_name": member.member.display_name} for member in members],
+            status=status.HTTP_200_OK,
+        )
 
 
 class ProductBoardStatesEndpoint(ProductBoardBaseView):

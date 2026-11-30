@@ -148,7 +148,9 @@
       "no_parent": "A product cannot have a parent.",
       "owner": "The owner must be a member of the project.",
       "type_unavailable": "This product type is not available.",
-      "required": "Choose the product type, owner, start date and due date."
+      "required": "Choose the product type, owner, start date and due date.",
+      "dates_order": "The start date cannot be after the due date.",
+      "name": "Enter the product name, up to 255 characters."
     },
     "icon": "Icon"
   },
@@ -237,6 +239,10 @@
     "open_in_project": "Open in the project",
     "move_start": "Move the start",
     "move_end": "Move the end",
-    "today": "Today"
+    "today": "Today",
+    "card": {
+      "name": "Name",
+      "owner_none": "Not chosen"
+    }
   }
 }

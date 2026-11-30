@@ -46,10 +46,16 @@ export interface LocaleData {
   allKeys: Set<string>;
 }
 
+/**
+ * The locales this fork keeps in step: new and changed strings go to English and Russian only, the
+ * other locales keep what they have and show English for anything missing.
+ */
+export const CHECKED_LOCALES = ["en", "ru"];
+
 export function listLocales(): string[] {
   const entries = fs.readdirSync(LOCALES_DIR, { withFileTypes: true });
   return entries
-    .filter((e) => e.isDirectory())
+    .filter((e) => e.isDirectory() && CHECKED_LOCALES.includes(e.name))
     .map((e) => e.name)
     .toSorted();
 }

@@ -21,4 +21,10 @@ export { setLanguage } from "./core/set-language";
 export { i18nInstance, initPromise } from "./core";
 
 // Constants
-export { FALLBACK_LANGUAGE, SUPPORTED_LANGUAGES, LANGUAGE_STORAGE_KEY } from "./constants/language";
+export {
+  DEFAULT_LANGUAGE,
+  FALLBACK_LANGUAGE,
+  SELECTABLE_LANGUAGES,
+  SUPPORTED_LANGUAGES,
+  LANGUAGE_STORAGE_KEY,
+} from "./constants/language";

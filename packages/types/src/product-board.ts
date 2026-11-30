@@ -72,8 +72,22 @@ export type TBoardProduct = {
 };
 
 export type TBoardChanges = Partial<
-  Pick<TBoardProduct, "start_date" | "target_date" | "state_id" | "priority" | "manual_progress" | "status_comment">
+  Pick<
+    TBoardProduct,
+    | "name"
+    | "product_type_id"
+    | "owner_id"
+    | "start_date"
+    | "target_date"
+    | "state_id"
+    | "priority"
+    | "manual_progress"
+    | "status_comment"
+  > & { description_html: string }
 >;
+
+/** Who may own a product. */
+export type TBoardOwner = { id: string; display_name: string };
 
 export type TBoardState = { id: string; name: string; group: TStateGroups; color: string };
 

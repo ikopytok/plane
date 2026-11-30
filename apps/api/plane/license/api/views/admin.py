@@ -22,6 +22,7 @@ from rest_framework import status
 from rest_framework.permissions import AllowAny
 
 # Module imports
+from plane.utils.profile_defaults import new_profile_defaults
 from .base import BaseAPIView
 from plane.license.api.permissions import InstanceAdminPermission
 from plane.license.api.serializers import (
@@ -242,7 +243,7 @@ class InstanceAdminSignUpEndpoint(View):
                     password=make_password(password),
                     is_password_autoset=False,
                 )
-                _ = Profile.objects.create(user=user, company_name=company_name)
+                _ = Profile.objects.create(user=user, company_name=company_name, **new_profile_defaults())
                 # settings last active for the user
                 user.is_active = True
                 user.last_active = timezone.now()

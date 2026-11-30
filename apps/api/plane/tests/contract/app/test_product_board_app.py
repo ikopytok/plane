@@ -330,7 +330,7 @@ class TestEdit:
 
     @pytest.mark.parametrize(
         "field",
-        ["name", "owner_id", "product", "kind", "type", "parent_id", "project_id", "description_html"],
+        ["product", "kind", "type", "parent_id", "project_id", "sequence_id"],
     )
     def test_other_fields(self, s, field):
         for data in ({field: "x"}, {field: "x", "manual_progress": 1}):
@@ -460,3 +460,71 @@ class TestDeadline:
         # what a reader of a closed project sees
         secret = next(row for row in board(s, s.manager) if row["id"] == s.secret.id)
         assert secret["is_limited"] and secret["deadline"] and secret["priority"] == "base"
+
+
+@pytest.mark.contract
+@pytest.mark.django_db
+class TestCard:
+    """The card edits every field it shows, with the checks of any product change."""
+
+    def row(self, s):
+        return next(row for row in board(s, s.manager) if row["id"] == s.product.id)
+
+    def everything(self, s, **changes):
+        row = self.row(s)
+        fields = ("name", "product_type_id", "owner_id", "start_date", "target_date", "state_id", "priority")
+        fields += ("manual_progress", "status_comment")
+        data = {field: row[field] for field in fields} | {"description_html": "<p>secret text</p>"} | changes
+        expected = {field: row[field] for field in fields} | {"description_html": "<p>secret text</p>"}
+        return call(s.manager, "patch", f"{s.url}{s.product.id}/", {**data, "expected": expected})
+
+    def test_saves_all_fields_even_unchanged(self, s):
+        assert self.everything(s).status_code == 200
+
+    def test_name_type_owner_and_description(self, s):
+        other_type = ProductType.objects.filter(workspace=s.ws, is_active=True).exclude(pk=s.type.pk).first()
+        response = self.everything(
+            s,
+            name="Renamed",
+            product_type_id=str(other_type.id),
+            owner_id=str(s.team_admin.id),
+            description_html="<p>new words</p>",
+        )
+        assert response.status_code == 200, response.data
+        s.product.refresh_from_db()
+        detail = ProductDetail.objects.get(issue=s.product)
+        assert s.product.name == "Renamed" and "new words" in s.product.description_html
+        assert detail.product_type_id == other_type.id and detail.owner_id == s.team_admin.id
+        assert response.data["name"] == "Renamed"
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"name": ""},
+            {"name": "x" * 256},
+            {"target_date": "2026-10-01"},
+            {"start_date": None},
+        ],
+    )
+    def test_checks_of_a_product(self, s, changes):
+        assert self.everything(s, **changes).status_code == 400
+        s.product.refresh_from_db()
+        assert s.product.name == "Product"
+
+    def test_inactive_type_and_outside_owner(self, s):
+        off = ProductType.objects.filter(workspace=s.ws).exclude(pk=s.type.pk).first()
+        off.is_active = False
+        off.save()
+        assert self.everything(s, product_type_id=str(off.id)).status_code == 400
+        assert self.everything(s, owner_id=str(s.outsider.id)).status_code == 400
+
+    def test_description_changed_meanwhile(self, s):
+        Issue.objects.filter(pk=s.product.pk).update(description_html="<p>someone else</p>")
+        response = self.everything(s, description_html="<p>mine</p>")
+        assert response.status_code == 409 and response.data["fields"] == ["description_html"]
+
+    def test_owners(self, s):
+        response = call(s.manager, "get", f"{s.url}{s.product.id}/owners/")
+        assert response.status_code == 200
+        assert {row["id"] for row in response.data} == {str(s.owner.id), str(s.team_admin.id)}
+        assert call(s.outsider, "get", f"{s.url}{s.product.id}/owners/").status_code == 403

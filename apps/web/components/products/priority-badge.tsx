@@ -12,11 +12,11 @@ import { cn } from "@plane/utils";
 
 export const PRIORITIES: TProductPriority[] = ["critical", "high", "base"];
 
-// critical: muted red with "!", high: muted amber with an arrow up, base: black with "="
+// critical: muted red with "!", high: muted amber with an arrow up, base: dark grey with "="
 const PRIORITY_LOOK: Record<TProductPriority, { color: string; symbol: string }> = {
   critical: { color: "#c8473f", symbol: "!" },
   high: { color: "#c49a2c", symbol: "↑" },
-  base: { color: "#1f1f1f", symbol: "=" },
+  base: { color: "#5a5a5a", symbol: "=" },
 };
 
 /** A colored circle with a white symbol; the name of the priority is in its tooltip. */

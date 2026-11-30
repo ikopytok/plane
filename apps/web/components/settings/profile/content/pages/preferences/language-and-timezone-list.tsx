@@ -7,7 +7,7 @@
 import { observer } from "mobx-react";
 // plane imports
 import { SelectField } from "@makeplane/propel/components/select-field";
-import { SUPPORTED_LANGUAGES, useTranslation } from "@plane/i18n";
+import { SELECTABLE_LANGUAGES, useTranslation } from "@plane/i18n";
 import { setToast } from "@plane/blocks/toast";
 // components
 import { TimezoneSelect } from "@/components/global/timezone-select";
@@ -86,7 +86,7 @@ export const ProfileSettingsLanguageAndTimezonePreferencesList = observer(
               aria-label={t("language")}
               size="md"
               width="fit"
-              options={SUPPORTED_LANGUAGES}
+              options={SELECTABLE_LANGUAGES}
               value={profile?.language ?? null}
               onValueChange={(value) => {
                 if (value !== null) void handleLanguageChange(value);
