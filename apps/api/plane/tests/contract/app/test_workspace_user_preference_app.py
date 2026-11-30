@@ -81,3 +81,43 @@ class TestWorkspaceUserPreferencePatch:
         preference.refresh_from_db()
         assert preference.is_pinned is True
         assert preference.sort_order == 42
+
+
+@pytest.mark.contract
+class TestSidebarSections:
+    """The home item and the workspace section start shown, and each user turns them off for themselves."""
+
+    @pytest.mark.django_db
+    def test_new_user_gets_home_and_workspace_section_shown(self, session_client, workspace):
+        url = reverse("workspace-user-preference", kwargs={"slug": workspace.slug})
+        response = session_client.get(url)
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data["home"]["is_pinned"] is True
+        assert response.data["workspace_section"]["is_pinned"] is True
+        # the items inside the section keep their own defaults
+        assert response.data["analytics"]["is_pinned"] is False
+        assert response.data["drafts"]["is_pinned"] is True
+
+    @pytest.mark.django_db
+    def test_turning_off_and_on_is_kept(self, session_client, workspace):
+        url = reverse("workspace-user-preference", kwargs={"slug": workspace.slug})
+        session_client.get(url)
+        session_client.patch(
+            url,
+            [{"key": "home", "is_pinned": False}, {"key": "workspace_section", "is_pinned": False}],
+            format="json",
+        )
+        data = session_client.get(url).data
+        assert data["home"]["is_pinned"] is False
+        assert data["workspace_section"]["is_pinned"] is False
+        session_client.patch(url, [{"key": "workspace_section", "is_pinned": True}], format="json")
+        assert session_client.get(url).data["workspace_section"]["is_pinned"] is True
+
+    @pytest.mark.django_db
+    def test_each_key_is_created_once(self, session_client, create_user, workspace):
+        url = reverse("workspace-user-preference", kwargs={"slug": workspace.slug})
+        session_client.get(url)
+        session_client.get(url)
+        rows = WorkspaceUserPreference.objects.filter(user=create_user, workspace=workspace)
+        keys = list(rows.values_list("key", flat=True))
+        assert len(keys) == len(set(keys)) == len(WorkspaceUserPreference.UserPreferenceKeys.choices)

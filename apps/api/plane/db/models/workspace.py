@@ -472,6 +472,9 @@ class WorkspaceUserPreference(BaseModel):
         YOUR_WORK = "your_work", "Your Work"
         ARCHIVES = "archives", "Archives"
         STICKIES = "stickies", "Stickies"
+        # the home item and the whole workspace section of the sidebar; both are shown until turned off
+        HOME = "home", "Home"
+        WORKSPACE_SECTION = "workspace_section", "Workspace section"
 
     workspace = models.ForeignKey(
         "db.Workspace",

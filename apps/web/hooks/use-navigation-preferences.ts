@@ -317,3 +317,31 @@ export const useAppRailPreferences = () => {
     toggleDisplayMode,
   };
 };
+
+/** Whether the sidebar shows the home item and the workspace section; both stay until the user turns them off. */
+export const useSidebarSectionPreferences = () => {
+  const { workspaceSlug } = useParams();
+  const { getNavigationPreferences, updateBulkSidebarPreferences } = useWorkspace();
+  const storePreferences = getNavigationPreferences(workspaceSlug?.toString() || "");
+
+  const isHomeShown = storePreferences?.home?.is_pinned ?? true;
+  const isWorkspaceSectionShown = storePreferences?.workspace_section?.is_pinned ?? true;
+
+  const setShown = useCallback(
+    async (key: "home" | "workspace_section", shown: boolean) => {
+      if (!workspaceSlug) return;
+      await updateBulkSidebarPreferences(workspaceSlug.toString(), [
+        { key, is_pinned: shown, sort_order: storePreferences?.[key]?.sort_order ?? 0 },
+      ]);
+    },
+    [workspaceSlug, storePreferences, updateBulkSidebarPreferences]
+  );
+
+  return {
+    isLoaded: !!storePreferences,
+    isHomeShown,
+    isWorkspaceSectionShown,
+    setHomeShown: (shown: boolean) => setShown("home", shown),
+    setWorkspaceSectionShown: (shown: boolean) => setShown("workspace_section", shown),
+  };
+};
