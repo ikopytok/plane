@@ -19,6 +19,7 @@ from django.utils import timezone
 from plane.bgtasks.user_activation_email_task import user_activation_email
 
 # Module imports
+from plane.utils.profile_defaults import new_profile_defaults
 from plane.db.models import FileAsset, Profile, User, WorkspaceMemberInvite
 from plane.license.utils.instance_value import get_configuration_value
 from plane.settings.storage import S3Storage
@@ -385,7 +386,7 @@ class Adapter:
                     user.avatar = avatar
 
             # Create profile
-            Profile.objects.create(user=user)
+            Profile.objects.create(user=user, **new_profile_defaults())
 
         # Check if IDP sync is enabled and user is not signing up
         if self.check_sync_enabled() and not is_signup:

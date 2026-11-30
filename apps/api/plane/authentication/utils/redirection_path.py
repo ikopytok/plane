@@ -3,11 +3,12 @@
 # See the LICENSE file for details.
 
 from plane.db.models import Profile, Workspace, WorkspaceMemberInvite
+from plane.utils.profile_defaults import new_profile_defaults
 
 
 def get_redirection_path(user):
     # Handle redirections
-    profile, _ = Profile.objects.get_or_create(user=user)
+    profile, _ = Profile.objects.get_or_create(user=user, defaults=new_profile_defaults())
 
     # Redirect to onboarding if the user is not onboarded yet
     if not profile.is_onboarded:

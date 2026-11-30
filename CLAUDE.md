@@ -36,6 +36,15 @@ pnpm turbo run check:lint check:types --filter=<package>
 - If you changed `apps/api` (Python), run `cd apps/api && uv run ruff check .` instead of the turbo checks. Add `uv run ruff format --check .` if formatting matters for the change.
 - The husky pre-commit hook only runs `lint-staged` (oxfmt + oxlint on staged files). It does **not** run type checks, so do not rely on it.
 
+## Translations
+
+This overrides the "Translations" section of AGENTS.md and the `translate` skill's rule that every locale gets every key.
+
+- Users can pick only Russian and English (`SELECTABLE_LANGUAGES` in `packages/i18n/src/constants/language.ts`). Russian is the language before signing in and for new users.
+- Add new and changed UI strings (menus, settings, new entities, etc.) **only** to `en` and `ru` locale files. Do not add the keys to any other locale, and do not touch the translations already there.
+- A key missing from the chosen locale shows in English (`fallbackLng: "en"`), so the other locales need nothing.
+- `pnpm --filter=@plane/i18n check:sync` checks `en` and `ru` only (`CHECKED_LOCALES` in `packages/i18n/scripts/lib/locale-io.ts`).
+
 ## `.env` files
 
 - Do not read, create, edit, or delete any `.env` file (`.env`, `apps/*/.env`, `.env.local`, etc.), and never commit them. They hold real secrets.

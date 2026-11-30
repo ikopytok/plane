@@ -5,6 +5,7 @@
  */
 
 import { observer } from "mobx-react";
+import { useParams } from "next/navigation";
 // plane imports
 import { PriorityIcon, StateGroupIcon } from "@plane/blocks/icons";
 import type { TIssue, TStateGroups } from "@plane/types";
@@ -16,7 +17,9 @@ import { useProjectState } from "@/hooks/store/use-project-state";
 import { IssueIdentifier } from "@/components/issues/issue-detail/issue-identifier";
 // local imports
 import { WorkItemPreviewCardDate } from "./date";
-import { productTypeIdOf, useProductTint } from "@/components/products/kind-icon";
+import { kindOf, productTypeIdOf, useProductTint } from "@/components/products/kind-icon";
+import { ProductTypeBadge } from "@/components/products/type-badge";
+import { useProductTypes } from "@/hooks/use-product-types";
 
 type Props = {
   projectId: string;
@@ -53,6 +56,10 @@ export const WorkItemPreviewCard = observer(function WorkItemPreviewCard(props: 
   const stateGroup = stateDetails?.group ?? fallbackStateDetails?.group ?? "backlog";
   const stateName = stateDetails?.name ?? fallbackStateDetails?.name;
   const tint = useProductTint({ kind: workItem.kind, product_type_id: productTypeIdOf(workItem) });
+  const { workspaceSlug } = useParams();
+  const { typeMap } = useProductTypes(workspaceSlug?.toString());
+  const typeId = kindOf(workItem.kind) === "product" ? productTypeIdOf(workItem) : null;
+  const productType = typeId ? typeMap[typeId] : undefined;
 
   return (
     <div
@@ -78,6 +85,8 @@ export const WorkItemPreviewCard = observer(function WorkItemPreviewCard(props: 
       </div>
       <div>
         <h6 className="text-body-xs-regular wrap-break-word">{workItem.name}</h6>
+        {/* a product's type under its name, as in the hint over the name in the other layouts */}
+        {productType && <ProductTypeBadge type={productType} className="mt-1.5" />}
       </div>
       <div className="flex h-5 items-center gap-1">
         <PriorityIcon priority={workItem.priority} />

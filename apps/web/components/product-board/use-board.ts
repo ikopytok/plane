@@ -36,7 +36,7 @@ export const useBoard = (workspaceSlug: string, scope: TBoardScope) => {
       const replace = (updated: TBoardProduct) =>
         mutate((rows) => rows?.map((row) => (row.id === updated.id ? updated : row)), { revalidate: false });
       const expected = Object.fromEntries(
-        Object.keys(changes).map((key) => [key, product[key as keyof TBoardChanges] ?? null])
+        Object.keys(changes).map((key) => [key, product[key as keyof TBoardProduct] ?? null])
       );
       await replace({ ...product, ...changes, ...shown } as TBoardProduct);
       try {
@@ -61,8 +61,41 @@ export const useBoard = (workspaceSlug: string, scope: TBoardScope) => {
     [mutate, t, workspaceSlug]
   );
 
-  return { products: data, error: error as TFailure | undefined, isLoading, states: states ?? {}, save };
+  /**
+   * Saves the card of a product: every field it edits, against the values the card opened with. The board
+   * changes only after the server agrees. Resolves to nothing, or to the translation key of the refusal.
+   */
+  const submit = useCallback(
+    async (product: TBoardProduct, changes: TBoardChanges, expected: TBoardChanges): Promise<string | null> => {
+      const replace = (updated: TBoardProduct) =>
+        mutate((rows) => rows?.map((row) => (row.id === updated.id ? updated : row)), { revalidate: false });
+      try {
+        await replace(await boardService.update(workspaceSlug, product.id, changes, expected));
+        return null;
+      } catch (failure) {
+        const { status, data: answer } = (failure as TFailure).response ?? {};
+        if (status === 409 && answer?.product) await replace(answer.product);
+        if (status === 404 || status === 403) await mutate();
+        return status === 409
+          ? "product_board.conflict"
+          : status === 403
+            ? "product_board.no_access"
+            : status === 404
+              ? "product_board.gone"
+              : getProductErrorKey(answer);
+      }
+    },
+    [mutate, workspaceSlug]
+  );
+
+  return { products: data, error: error as TFailure | undefined, isLoading, states: states ?? {}, save, submit };
 };
+
+/** Who may own the product, for the card's owner field. */
+export const useBoardOwners = (workspaceSlug: string, product: TBoardProduct | undefined) =>
+  useSWR(product?.can_edit ? ["PRODUCT_BOARD_OWNERS", workspaceSlug, product.id] : null, () =>
+    boardService.owners(workspaceSlug, product?.id ?? "")
+  );
 
 export const useBoardProduct = (workspaceSlug: string, product: TBoardProduct | undefined) =>
   useSWR(product ? ["PRODUCT_BOARD_DETAIL", workspaceSlug, product.id] : null, () =>

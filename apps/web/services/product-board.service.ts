@@ -5,7 +5,14 @@
  */
 
 import { API_BASE_URL } from "@plane/constants";
-import type { TBoardChanges, TBoardPage, TBoardProduct, TBoardProductDetail, TBoardState } from "@plane/types";
+import type {
+  TBoardChanges,
+  TBoardPage,
+  TBoardProduct,
+  TBoardProductDetail,
+  TBoardState,
+  TBoardOwner,
+} from "@plane/types";
 // services
 import { APIService } from "@/services/api.service";
 
@@ -36,6 +43,11 @@ export class ProductBoardService extends APIService {
 
   async states(workspaceSlug: string): Promise<Record<string, TBoardState[]>> {
     return (await this.get(this.url(workspaceSlug, "states/"))).data;
+  }
+
+  /** Who may own the product: the active members of its project. */
+  async owners(workspaceSlug: string, id: string): Promise<TBoardOwner[]> {
+    return (await this.get(this.url(workspaceSlug, `${id}/owners/`))).data;
   }
 
   async retrieve(workspaceSlug: string, id: string): Promise<TBoardProductDetail> {

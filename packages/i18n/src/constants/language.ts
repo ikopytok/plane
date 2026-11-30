@@ -6,7 +6,11 @@
 
 import type { TLanguage, ILanguageOption } from "../types";
 
+/** Shown for a key the chosen language does not have. */
 export const FALLBACK_LANGUAGE: TLanguage = "en";
+
+/** The language before signing in and after signing out. */
+export const DEFAULT_LANGUAGE: TLanguage = "ru";
 
 export const SUPPORTED_LANGUAGES: ILanguageOption[] = [
   { label: "English", value: "en" },
@@ -31,6 +35,15 @@ export const SUPPORTED_LANGUAGES: ILanguageOption[] = [
   { label: "ქართული", value: "ka-ge" },
   { label: "Nederlands", value: "nl" },
   { label: "Български", value: "bg" },
+];
+
+/**
+ * The languages a user can pick in this fork. The other translations stay in the code, so a user who
+ * chose one of them earlier still sees it, but they are no longer offered.
+ */
+export const SELECTABLE_LANGUAGES: ILanguageOption[] = [
+  { label: "Русский", value: "ru" },
+  { label: "English", value: "en" },
 ];
 
 export const LANGUAGE_STORAGE_KEY = "userLanguage";

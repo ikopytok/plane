@@ -35,6 +35,7 @@ import type { TRenderQuickActions } from "../list/list-view-types";
 import { isIssueNew } from "../utils";
 import { IssueColumn } from "./issue-column";
 import { productTypeIdOf, useProductTint } from "@/components/products/kind-icon";
+import { WorkItemNameTooltip } from "@/components/issues/name-tooltip";
 
 interface Props {
   displayProperties: IIssueDisplayProperties;
@@ -363,14 +364,14 @@ const IssueRowDetails = observer(function IssueRowDetails(props: IssueRowDetails
               <div className="my-auto flex h-full w-full items-center justify-between gap-2 truncate">
                 <div className="line-clamp-1 w-full text-body-sm-regular text-primary">
                   <div className="w-full overflow-hidden">
-                    <Tooltip label={issueDetail.name} layout="stacked" disabled={isMobile}>
+                    <WorkItemNameTooltip issue={issueDetail} disabled={isMobile}>
                       <div
                         className="h-full w-full cursor-pointer truncate pr-4 text-left text-body-xs-medium text-primary focus:outline-none"
                         tabIndex={-1}
                       >
                         {issueDetail.name}
                       </div>
-                    </Tooltip>
+                    </WorkItemNameTooltip>
                   </div>
                 </div>
               </div>

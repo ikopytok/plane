@@ -25,7 +25,9 @@ export const getProductErrorKey = (error: unknown): string => {
   if (text.includes("Only a product can be the parent")) return "meeting.errors.parent";
   if (text.includes("needs this time") || text.includes("must end after")) return "meeting.errors.time";
   if (text.includes("who see the meeting") || text.includes("organizer must be")) return "meeting.errors.people";
-  if (text.includes("needs") || text.includes("Start date cannot")) return "product.errors.required";
+  if (text.includes("Start date cannot")) return "product.errors.dates_order";
+  if (text.includes("may not be blank") || text.includes("no more than 255")) return "product.errors.name";
+  if (text.includes("needs")) return "product.errors.required";
   return "something_went_wrong_please_try_again";
 };
 

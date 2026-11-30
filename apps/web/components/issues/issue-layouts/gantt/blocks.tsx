@@ -8,7 +8,6 @@ import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 // plane imports
 import { Popover, PopoverContent, PopoverTrigger } from "@makeplane/propel/components/popover";
-import { Tooltip } from "@makeplane/propel/components/tooltip";
 import { ControlLink } from "@plane/blocks/layout";
 import { cn, generateWorkItemLink } from "@plane/utils";
 // components
@@ -27,6 +26,7 @@ import { WorkItemPreviewCard } from "../../preview-card";
 import { getBlockViewDetails } from "../utils";
 import type { GanttStoreType } from "./base-gantt-root";
 import { productTypeIdOf, useProductTint } from "@/components/products/kind-icon";
+import { WorkItemNameTooltip } from "@/components/issues/name-tooltip";
 
 type Props = {
   issueId: string;
@@ -160,9 +160,9 @@ export const IssueGanttSidebarBlock = observer(function IssueGanttSidebarBlock(p
             displayProperties={issuesFilter?.issueFilters?.displayProperties}
           />
         )}
-        <Tooltip label={issueDetails?.name ?? ""} layout="stacked" disabled={isMobile}>
+        <WorkItemNameTooltip issue={issueDetails} disabled={isMobile}>
           <span className="flex-grow truncate text-body-xs-medium">{issueDetails?.name}</span>
-        </Tooltip>
+        </WorkItemNameTooltip>
       </div>
     </ControlLink>
   );

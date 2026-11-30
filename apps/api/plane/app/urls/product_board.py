@@ -4,7 +4,12 @@
 
 from django.urls import path
 
-from plane.app.views import ProductBoardDetailEndpoint, ProductBoardEndpoint, ProductBoardStatesEndpoint
+from plane.app.views import (
+    ProductBoardDetailEndpoint,
+    ProductBoardEndpoint,
+    ProductBoardOwnersEndpoint,
+    ProductBoardStatesEndpoint,
+)
 
 urlpatterns = [
     path(
@@ -21,5 +26,10 @@ urlpatterns = [
         "workspaces/<str:slug>/product-board/<uuid:pk>/",
         ProductBoardDetailEndpoint.as_view(),
         name="product-board-detail",
+    ),
+    path(
+        "workspaces/<str:slug>/product-board/<uuid:pk>/owners/",
+        ProductBoardOwnersEndpoint.as_view(),
+        name="product-board-owners",
     ),
 ]

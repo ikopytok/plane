@@ -83,7 +83,7 @@ const Board = observer(function Board({ workspaceSlug, isEmbedded = false }: Boa
     );
     return { ...lists, from: params.get("from") ?? "", to: params.get("to") ?? "" } as TBoardFilters;
   }, [params]);
-  const { products, error, states, save } = useBoard(workspaceSlug, {
+  const { products, error, states, save, submit } = useBoard(workspaceSlug, {
     include_closed: isClosedShown,
     include_old: isOldShown,
   });
@@ -129,7 +129,7 @@ const Board = observer(function Board({ workspaceSlug, isEmbedded = false }: Boa
         workspaceSlug={workspaceSlug}
         product={products.find((product) => product.id === params.get("product"))}
         states={states}
-        save={save}
+        submit={submit}
         onClose={() => update({ product: "" })}
       />
       <div className="flex flex-wrap items-center gap-3">
