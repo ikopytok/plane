@@ -12,6 +12,7 @@ import { CloseOutline, DragDropOutline } from "@makeplane/propel/icons";
 // plane imports
 import { WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS_LINKS, EUserPermissionsLevel } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
+import { cn } from "@plane/utils";
 import { Checkbox } from "@makeplane/propel/components/checkbox";
 import { CheckboxField } from "@makeplane/propel/components/checkbox-field";
 import { Field, FieldItem, FieldItemContent } from "@makeplane/propel/components/field";
@@ -44,6 +45,7 @@ import { useUserPermissions } from "@/hooks/store/user";
 import {
   usePersonalNavigationPreferences,
   useProjectNavigationPreferences,
+  useSidebarSectionPreferences,
   useWorkspaceNavigationPreferences,
 } from "@/hooks/use-navigation-preferences";
 import { useTeam } from "@/hooks/store/use-team";
@@ -68,11 +70,14 @@ const PERSONAL_ITEMS: Array<{ key: TPersonalNavigationItemKey; labelTranslationK
   { key: "drafts", labelTranslationKey: "drafts" },
 ];
 
-function NavigationSection(props: { title: string; children: ReactNode }) {
-  const { title, children } = props;
+function NavigationSection(props: { title: string; titleControl?: ReactNode; children: ReactNode }) {
+  const { title, titleControl, children } = props;
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="text-body-sm-medium text-primary">{title}</h3>
+      <h3 className="flex items-center gap-2 text-body-sm-medium text-primary">
+        {titleControl}
+        {title}
+      </h3>
       {children}
     </section>
   );
@@ -81,13 +86,15 @@ function NavigationSection(props: { title: string; children: ReactNode }) {
 function SortableCheckboxRow(props: {
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
+  /** Grey and out of reach, keeping its value, while the whole section is off. */
+  disabled?: boolean;
   children: ReactNode;
 }) {
-  const { checked, onCheckedChange, children } = props;
+  const { checked, onCheckedChange, disabled = false, children } = props;
   return (
     // bg keeps the drag preview (portaled outside the list box) opaque.
-    <div className="flex items-center rounded-sm bg-layer-1">
-      <span className="flex cursor-grab active:cursor-grabbing">
+    <div className={cn("flex items-center rounded-sm bg-layer-1", disabled && "opacity-50")} aria-disabled={disabled}>
+      <span className={cn("flex", disabled ? "cursor-not-allowed" : "cursor-grab active:cursor-grabbing")}>
         <Icon icon={DragDropOutline} size="xs" tint="muted" />
       </span>
       {/* The drag handle stays outside the field, so grabbing it does not toggle the item. */}
@@ -95,7 +102,7 @@ function SortableCheckboxRow(props: {
         <Field>
           <FieldItem>
             <span className="flex h-5 shrink-0 items-center">
-              <Checkbox checked={checked} onCheckedChange={onCheckedChange} />
+              <Checkbox checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} />
             </span>
             <FieldItemContent size="md">{children}</FieldItemContent>
           </FieldItem>
@@ -135,6 +142,8 @@ export const CustomizeNavigationDialog = observer(function CustomizeNavigationDi
     toggleWorkspaceItem,
     updateWorkspaceItemOrder,
   } = useWorkspaceNavigationPreferences();
+  const { isHomeShown, isWorkspaceSectionShown, setHomeShown, setWorkspaceSectionShown } =
+    useSidebarSectionPreferences();
 
   // local state for limited projects count input
   const [projectCountInput, setProjectCountInput] = useState(projectPreferences.limitedProjectsCount.toString());
@@ -281,6 +290,15 @@ export const CustomizeNavigationDialog = observer(function CustomizeNavigationDi
               {/* Personal Section */}
               <NavigationSection title={t("personal")}>
                 <div className="flex flex-col gap-1 rounded-lg border border-subtle bg-layer-1 px-3 py-2">
+                  {/* home always comes first in the sidebar, so it does not move */}
+                  <div className="pl-4">
+                    <CheckboxField
+                      size="md"
+                      checked={isHomeShown}
+                      onCheckedChange={(checked) => void setHomeShown(checked)}
+                      label={t("sidebar.home")}
+                    />
+                  </div>
                   <Sortable
                     data={personalItems}
                     onChange={handlePersonalReorder}
@@ -299,23 +317,46 @@ export const CustomizeNavigationDialog = observer(function CustomizeNavigationDi
               </NavigationSection>
 
               {/* Workspace Section */}
-              <NavigationSection title={t("common.workspace")}>
+              <NavigationSection
+                title={t("common.workspace")}
+                titleControl={
+                  // the whole section in the sidebar; the items keep their own choices while it is off
+                  <Checkbox
+                    checked={isWorkspaceSectionShown}
+                    onCheckedChange={(checked) => void setWorkspaceSectionShown(checked)}
+                    aria-label={t("common.workspace")}
+                  />
+                }
+              >
                 <div className="flex flex-col gap-1 rounded-lg border border-subtle bg-layer-1 px-3 py-2">
-                  {/* Pinned Items - Draggable */}
-                  <Sortable
-                    data={workspaceItems}
-                    onChange={handleReorder}
-                    keyExtractor={(item) => item.key}
-                    id="workspace-pinned-items"
-                    render={(item) => (
+                  {isWorkspaceSectionShown ? (
+                    // Pinned Items - Draggable
+                    <Sortable
+                      data={workspaceItems}
+                      onChange={handleReorder}
+                      keyExtractor={(item) => item.key}
+                      id="workspace-pinned-items"
+                      render={(item) => (
+                        <SortableCheckboxRow
+                          checked={!!workspacePreferences.items[item.key]?.is_pinned}
+                          onCheckedChange={(checked) => handleWorkspaceItemToggle(item.key, checked)}
+                        >
+                          {t(item.labelTranslationKey)}
+                        </SortableCheckboxRow>
+                      )}
+                    />
+                  ) : (
+                    workspaceItems.map((item) => (
                       <SortableCheckboxRow
+                        key={item.key}
                         checked={!!workspacePreferences.items[item.key]?.is_pinned}
-                        onCheckedChange={(checked) => handleWorkspaceItemToggle(item.key, checked)}
+                        onCheckedChange={() => undefined}
+                        disabled
                       >
                         {t(item.labelTranslationKey)}
                       </SortableCheckboxRow>
-                    )}
-                  />
+                    ))
+                  )}
                 </div>
               </NavigationSection>
 

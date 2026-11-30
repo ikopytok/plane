@@ -13,6 +13,7 @@ import { LogoSpinner } from "@/components/common/logo-spinner";
 // helpers
 import { isValidNextPath } from "@plane/utils";
 import { EPageTypes } from "@/helpers/authentication.helper";
+import { markSignInLanding } from "@/lib/sign-in-landing";
 // hooks
 import { useWorkspace } from "@/hooks/store/use-workspace";
 import { useUser, useUserProfile, useUserSettings } from "@/hooks/store/user";
@@ -83,7 +84,11 @@ export const AuthenticationWrapper = observer(function AuthenticationWrapper(pro
       (workspace) => workspace.slug === currentWorkspaceSlug
     );
 
-    if (isCurrentWorkspaceValid >= 0) redirectionRoute = `/${currentWorkspaceSlug}`;
+    if (isCurrentWorkspaceValid >= 0) {
+      redirectionRoute = `/${currentWorkspaceSlug}`;
+      // tells the home page it was opened by signing in, not by a link: without the home item it opens a team
+      markSignInLanding(currentWorkspaceSlug ?? "");
+    }
 
     return redirectionRoute;
   };
