@@ -46,6 +46,7 @@ export interface IBaseCommandPaletteStore {
   toggleBulkDeleteIssueModal: (value?: boolean) => void;
   toggleAllStickiesModal: (value?: boolean) => void;
   toggleProjectListOpen: (projectId: string, value?: boolean) => void;
+  collapseAllProjectLists: () => void;
   toggleProfileSettingsModal: (value: { activeTab?: TProfileSettingsTabs | null; isOpen?: boolean }) => void;
 }
 
@@ -95,6 +96,7 @@ export class BaseCommandPaletteStore implements IBaseCommandPaletteStore {
       toggleBulkDeleteIssueModal: action,
       toggleAllStickiesModal: action,
       toggleProjectListOpen: action,
+      collapseAllProjectLists: action,
       toggleProfileSettingsModal: action,
       isAnyModalOpen: computed,
     });
@@ -133,6 +135,11 @@ export class BaseCommandPaletteStore implements IBaseCommandPaletteStore {
   toggleProjectListOpen = (projectId: string, value?: boolean) => {
     if (value !== undefined) this.projectListOpenMap[projectId] = value;
     else this.projectListOpenMap[projectId] = !this.projectListOpenMap[projectId];
+  };
+
+  /** Closes the navigation of every project in the sidebar. */
+  collapseAllProjectLists = () => {
+    this.projectListOpenMap = {};
   };
 
   /**

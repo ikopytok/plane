@@ -74,8 +74,11 @@ const NAME_LIMIT = 25;
 export const shortName = (name: string, limit = NAME_LIMIT, cut = NAME_LIMIT - 3, dots = "..."): string =>
   name.length > limit ? `${name.slice(0, cut)}${dots}` : name;
 
-/** The name on the left of the timeline: at most 21 characters, longer ones cut to 19 and two dots. */
-export const timelineName = (name: string): string => shortName(name, 21, 19, "..");
+/** Short text as the timeline labels and the kanban show it: at most 21 characters, longer cut to 19 and two dots. */
+export const shortText = (text: string): string => shortName(text, 21, 19, "..");
+
+/** The name on the left of the timeline. */
+export const timelineName = shortText;
 
 /**
  * Known fields of a saved setting. The former "days to deadline (status)" field gives its place to the number,
@@ -169,6 +172,10 @@ type TValueProps = {
   isEditable?: boolean;
   /** How the name is shortened; the table and the kanban keep the usual way. */
   formatName?: (name: string) => string;
+  /** How the status comment is shortened; the table shows it whole. */
+  formatComment?: (comment: string) => string;
+  /** An empty field gives nothing instead of a dash, so the view can leave it out with its room. */
+  hideEmpty?: boolean;
 };
 
 const EMPTY = "—";
@@ -181,6 +188,8 @@ export const useFieldValue = ({
   onOpen,
   isEditable = false,
   formatName = shortName,
+  formatComment,
+  hideEmpty = false,
 }: TValueProps) => {
   const { t, currentLocale } = useTranslation();
   const names = useBoardNames(workspaceSlug);
@@ -188,11 +197,12 @@ export const useFieldValue = ({
     product.project_identifier && product.sequence_id !== null
       ? `/${workspaceSlug}/browse/${product.project_identifier}-${product.sequence_id}/`
       : null;
-  const text = (value: string | null | undefined) => (
-    <span className="truncate text-caption-md-regular text-secondary" title={value || undefined}>
-      {value || EMPTY}
-    </span>
-  );
+  const text = (value: string | null | undefined, shown: string | null | undefined = value) =>
+    !value && hideEmpty ? null : (
+      <span className="truncate text-caption-md-regular text-secondary" title={value || undefined}>
+        {shown || EMPTY}
+      </span>
+    );
   const formatDate = (date: string | null) =>
     date
       ? new Date(`${date}T00:00:00Z`).toLocaleDateString(currentLocale, {
@@ -246,8 +256,11 @@ export const useFieldValue = ({
         return text(product.is_limited ? t("product_board.closed_project") : names.portfolio(product));
       case "project":
         return text(product.is_limited ? t("product_board.closed_project") : names.project(product));
-      case "type":
-        return <ProductTypeBadge type={names.typeOf(product)} useShortName />;
+      case "type": {
+        const type = names.typeOf(product);
+        if (!type && hideEmpty) return null;
+        return <ProductTypeBadge type={type} useShortName />;
+      }
       case "owner":
         return text(names.owner(product));
       case "start_date":
@@ -267,7 +280,10 @@ export const useFieldValue = ({
         return isEditable ? (
           <BoardCommentField product={product} save={save} isMultiline />
         ) : (
-          text(product.status_comment)
+          text(
+            product.status_comment,
+            formatComment && product.status_comment ? formatComment(product.status_comment) : product.status_comment
+          )
         );
       case "progress":
         return text(product.progress === null ? null : `${product.progress}%`);
@@ -282,6 +298,8 @@ export const useFieldValue = ({
       case "indicator":
         return <ProductIndicatorBadge indicator={product.indicator} />;
       case "days_left":
+        // without an end date or once finished there is no number
+        if (hideEmpty && daysLeftOf(product) === null) return null;
         return <BoardDaysLeft product={product} />;
     }
   };

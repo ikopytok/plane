@@ -23,7 +23,7 @@ import type { TBoardField, TBoardProduct, TBoardState, TStateGroups } from "@pla
 import { cn } from "@plane/utils";
 // local imports
 import { STATE_GROUPS, groupBy } from "./board";
-import { useBoardFields, useFieldValue } from "./board-fields";
+import { shortText, useBoardFields, useFieldValue } from "./board-fields";
 import type { TSave } from "./fields";
 import { useBoardNames } from "./use-names";
 
@@ -103,16 +103,21 @@ function Card(props: TCardProps) {
         { "cursor-grab": can_edit, "opacity-40": isDragging }
       )}
     >
-      {fields.map((field) => (
-        // everything stays inside the card: a field longer than the card is cut with an ellipsis
-        <span
-          key={field}
-          data-field={field}
-          className={cn("flex max-w-full min-w-0 items-center overflow-hidden", { "w-full": field === "name" })}
-        >
-          {renderValue(field, product)}
-        </span>
-      ))}
+      {fields.map((field) => {
+        // an empty field is left out with its room
+        const value = renderValue(field, product);
+        if (value === null) return null;
+        return (
+          // everything stays inside the card: a field longer than the card is cut with an ellipsis
+          <span
+            key={field}
+            data-field={field}
+            className={cn("flex max-w-full min-w-0 items-center overflow-hidden", { "w-full": field === "name" })}
+          >
+            {value}
+          </span>
+        );
+      })}
     </div>
   );
 }
@@ -167,7 +172,15 @@ export const BoardKanbanView = observer(function BoardKanbanView(props: Props) {
   const { t } = useTranslation();
   const names = useBoardNames(workspaceSlug);
   const { fields } = useBoardFields(workspaceSlug, "kanban");
-  const renderValue = useFieldValue({ workspaceSlug, states, save, onOpen });
+  // empty fields are left out and the comment is short; the card's preview shows it whole
+  const renderValue = useFieldValue({
+    workspaceSlug,
+    states,
+    save,
+    onOpen,
+    hideEmpty: true,
+    formatComment: shortText,
+  });
 
   const find = (id: string) => products.find((product) => product.id === id);
   const optionsOf = (product: TBoardProduct, group: TStateGroups) =>

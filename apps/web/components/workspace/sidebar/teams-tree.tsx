@@ -35,6 +35,7 @@ import { EntityFormDialog } from "@/components/teams/entity-form-dialog";
 import { useTeamAction } from "@/components/teams/use-team-action";
 // hooks
 import { useTeam } from "@/hooks/store/use-team";
+import { useCommandPalette } from "@/hooks/store/use-command-palette";
 import useLocalStorage from "@/hooks/use-local-storage";
 import { useProjectNavigationPreferences } from "@/hooks/use-navigation-preferences";
 // local imports
@@ -359,13 +360,40 @@ const TeamNode = observer(function TeamNode({ team }: TTeamNodeProps) {
   );
 });
 
+const OPEN_KEY = /^sidebar_(team|portfolio)_.+_open$/;
+const PRODUCTS_KEY = /^sidebar_project_.+_products_open$/;
+
+/** Writes a sidebar key and tells the open trees, which listen for it, to read it again. */
+const storeKey = (key: string, value: boolean | null) => {
+  if (value === null) window.localStorage.removeItem(key);
+  else window.localStorage.setItem(key, JSON.stringify(value));
+  window.dispatchEvent(new Event(`local-storage:${key}`));
+};
+
 /** Sidebar navigation of workspaces that use the team structure: team, portfolio, project. */
 export const SidebarTeamsTree = observer(function SidebarTeamsTree() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const { workspaceSlug } = useParams();
-  const { activeTeams, unassignedProjects, canCreateProject, canSeeProductBoard } = useTeam();
+  const { activeTeams, unassignedProjects, canCreateProject, canSeeProductBoard, getTeamPortfolios } = useTeam();
+  const { collapseAllProjectLists } = useCommandPalette();
   const { t } = useTranslation();
   const ownUnassigned = unassignedProjects.filter((project) => !!project.member_role);
+
+  // Only the list of teams stays: every team, portfolio, project and product list closes, the
+  // remembered ones too, as for someone who has just come in. The page on the right stays.
+  const collapseTree = () => {
+    const keys = Object.keys(window.localStorage);
+    // teams and portfolios start open, so they are closed explicitly
+    const closed = new Set(keys.filter((key) => OPEN_KEY.test(key)));
+    for (const team of activeTeams) {
+      closed.add(`sidebar_team_${team.id}_open`);
+      for (const portfolio of getTeamPortfolios(team.id, false)) closed.add(`sidebar_portfolio_${portfolio.id}_open`);
+    }
+    closed.forEach((key) => storeKey(key, false));
+    // product lists start closed
+    keys.filter((key) => PRODUCTS_KEY.test(key)).forEach((key) => storeKey(key, null));
+    collapseAllProjectLists();
+  };
 
   return (
     <TreeSelectionProvider>
@@ -381,7 +409,16 @@ export const SidebarTeamsTree = observer(function SidebarTeamsTree() {
         {/* admins see the board before there is a management team to show it in */}
         {canSeeProductBoard && !activeTeams.some((team) => team.kind === "management") && <BoardLink />}
         <div className="flex items-center justify-between px-2 py-1">
-          <span className={treeLevelClass("root", true)}>{t("team_structure.teams")}</span>
+          <button
+            type="button"
+            onClick={collapseTree}
+            className={cn(
+              treeLevelClass("root", true),
+              "rounded-sm text-left focus-visible:ring-2 focus-visible:ring-accent-strong focus-visible:outline-none"
+            )}
+          >
+            {t("team_structure.teams")}
+          </button>
           {canCreateProject && (
             <Tooltip label={t("create_project")}>
               <IconButton
