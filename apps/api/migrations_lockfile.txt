@@ -4,6 +4,6 @@
 # A merge conflict here means another PR added a migration to the same app first:
 # merge preview, delete your migration, and run makemigrations again.
 
-db: 0132_workspace_user_product_board_fields
+db: 0133_workspace_user_product_board_timeline_width
 
 license: 0006_instance_is_current_version_deprecated

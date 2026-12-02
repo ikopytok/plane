@@ -221,6 +221,8 @@ export interface IWorkspaceUserPropertiesResponse extends IIssueFiltersResponse 
   navigation_show_products?: boolean;
   /** Fields of each view of the product board, in order; a missing view shows its default fields. */
   product_board_fields?: Partial<Record<TBoardView, TBoardField[]>>;
+  /** Width in pixels of the left part of the product board timeline; empty is the default. */
+  product_board_timeline_width?: number | null;
   // Note: show_limited_projects is derived from navigation_project_limit (0 = false, >0 = true)
 }
 

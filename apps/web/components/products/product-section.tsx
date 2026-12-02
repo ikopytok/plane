@@ -22,7 +22,6 @@ import { useProductTypes } from "@/hooks/use-product-types";
 // local imports
 import { ProductIndicatorBadge } from "./indicator-badge";
 import { ProductPrioritySelect } from "./priority-select";
-import { ProductRequirementsLink } from "./requirements-link";
 import { ProductTypeIcon } from "./type-badge";
 import { ProductTypeSelect } from "./type-select";
 import { useProduct, useProductUpdate } from "./use-product";
@@ -96,15 +95,13 @@ export const ProductSection = observer(function ProductSection(props: Props) {
         iconElement={selectedType ? <ProductTypeIcon type={selectedType} size={16} useTypeColor /> : undefined}
         label={t("product.type")}
       >
-        <div className="flex w-full flex-col gap-1">
-          <ProductTypeSelect
-            workspaceSlug={workspaceSlug}
-            value={typeId}
-            onChange={(product_type_id) => void changeType(product_type_id)}
-            disabled={disabled}
-          />
-          <ProductRequirementsLink workspaceSlug={workspaceSlug} productTypeId={product.product_type_id} />
-        </div>
+        {/* the requirements of the type are under the name of the product */}
+        <ProductTypeSelect
+          workspaceSlug={workspaceSlug}
+          value={typeId}
+          onChange={(product_type_id) => void changeType(product_type_id)}
+          disabled={disabled}
+        />
       </SidebarPropertyListItem>
       <SidebarPropertyListItem icon={FlagOutline} label={t("product.priority")}>
         <ProductPrioritySelect

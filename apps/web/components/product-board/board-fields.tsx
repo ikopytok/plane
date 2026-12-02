@@ -11,6 +11,7 @@ import { LinkOutline } from "@makeplane/propel/icons";
 // plane imports
 import { setToast } from "@plane/blocks/toast";
 import { useTranslation } from "@plane/i18n";
+import { cn } from "@plane/utils";
 import type { TBoardField, TBoardProduct, TBoardState, TBoardView } from "@plane/types";
 // components
 import { ProductIndicatorBadge } from "@/components/products/indicator-badge";
@@ -77,9 +78,6 @@ export const shortName = (name: string, limit = NAME_LIMIT, cut = NAME_LIMIT - 3
 /** Short text as the timeline labels and the kanban show it: at most 21 characters, longer cut to 19 and two dots. */
 export const shortText = (text: string): string => shortName(text, 21, 19, "..");
 
-/** The name on the left of the timeline. */
-export const timelineName = shortText;
-
 /**
  * Known fields of a saved setting. The former "days to deadline (status)" field gives its place to the number,
  * unless the number is there already.
@@ -139,6 +137,26 @@ export const useBoardFields = (workspaceSlug: string, view: TBoardView) => {
   return { fields, save };
 };
 
+/** Width of the left part of the timeline as its reader dragged it, and the way to keep it. Must be used in an observer. */
+export const useTimelineWidth = (workspaceSlug: string) => {
+  const { t } = useTranslation();
+  const { getProjectNavigationPreferences, updateProjectNavigationPreferences } = useWorkspace();
+  const width = getProjectNavigationPreferences(workspaceSlug)?.product_board_timeline_width ?? undefined;
+
+  const save = useCallback(
+    async (next: number) => {
+      try {
+        await updateProjectNavigationPreferences(workspaceSlug, { product_board_timeline_width: Math.round(next) });
+      } catch {
+        setToast({ type: "error", title: t("toast.error"), message: t("something_went_wrong_please_try_again") });
+      }
+    },
+    [t, updateProjectNavigationPreferences, workspaceSlug]
+  );
+
+  return { width, save };
+};
+
 /** Names of the fields in the settings and as table headers. */
 export const useFieldLabels = (): Record<TBoardField, string> => {
   const { t } = useTranslation();
@@ -176,6 +194,11 @@ type TValueProps = {
   formatComment?: (comment: string) => string;
   /** An empty field gives nothing instead of a dash, so the view can leave it out with its room. */
   hideEmpty?: boolean;
+  /**
+   * Every field whole, as the timeline shows them: the name wraps word by word, the others stay on one line
+   * and are not cut.
+   */
+  isWhole?: boolean;
 };
 
 const EMPTY = "—";
@@ -190,6 +213,7 @@ export const useFieldValue = ({
   formatName = shortName,
   formatComment,
   hideEmpty = false,
+  isWhole = false,
 }: TValueProps) => {
   const { t, currentLocale } = useTranslation();
   const names = useBoardNames(workspaceSlug);
@@ -199,7 +223,10 @@ export const useFieldValue = ({
       : null;
   const text = (value: string | null | undefined, shown: string | null | undefined = value) =>
     !value && hideEmpty ? null : (
-      <span className="truncate text-caption-md-regular text-secondary" title={value || undefined}>
+      <span
+        className={cn("text-caption-md-regular text-secondary", isWhole ? "whitespace-nowrap" : "truncate")}
+        title={value || undefined}
+      >
         {shown || EMPTY}
       </span>
     );
@@ -221,10 +248,13 @@ export const useFieldValue = ({
           <button
             type="button"
             onClick={() => onOpen(product)}
-            title={product.name}
-            className="max-w-full truncate text-left text-body-xs-medium text-primary hover:underline"
+            title={isWhole ? undefined : product.name}
+            className={cn(
+              "max-w-full text-left text-body-xs-medium text-primary hover:underline",
+              isWhole ? "wrap-break-word whitespace-normal" : "truncate"
+            )}
           >
-            {formatName(product.name)}
+            {isWhole ? product.name : formatName(product.name)}
           </button>
         );
       case "identifier": {
