@@ -41,7 +41,7 @@ type SwitchProps<T extends string> = {
   onChange: (option: T) => void;
 };
 
-function OptionSwitch<T extends string>(props: SwitchProps<T>) {
+export function OptionSwitch<T extends string>(props: SwitchProps<T>) {
   const { label, options, value, getLabel, onChange } = props;
   return (
     <div role="group" aria-label={label} className={cn(BOARD_FRAME_CLASS, "flex items-center gap-1")}>

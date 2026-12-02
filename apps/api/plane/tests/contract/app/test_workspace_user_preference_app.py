@@ -48,9 +48,7 @@ class TestWorkspaceUserPreferencePatch:
         WorkspaceUserPreference.objects.filter(pk=other_pref.pk).update(created_at=now + timedelta(minutes=1))
 
         url = reverse("workspace-user-preference", kwargs={"slug": workspace.slug})
-        response = session_client.patch(
-            url, [{"key": self.KEY, "is_pinned": True, "sort_order": 999}], format="json"
-        )
+        response = session_client.patch(url, [{"key": self.KEY, "is_pinned": True, "sort_order": 999}], format="json")
 
         assert response.status_code == status.HTTP_200_OK
 
@@ -72,9 +70,7 @@ class TestWorkspaceUserPreferencePatch:
         )
 
         url = reverse("workspace-user-preference", kwargs={"slug": workspace.slug})
-        response = session_client.patch(
-            url, [{"key": self.KEY, "is_pinned": True, "sort_order": 42}], format="json"
-        )
+        response = session_client.patch(url, [{"key": self.KEY, "is_pinned": True, "sort_order": 42}], format="json")
 
         assert response.status_code == status.HTTP_200_OK
 
@@ -121,3 +117,39 @@ class TestSidebarSections:
         rows = WorkspaceUserPreference.objects.filter(user=create_user, workspace=workspace)
         keys = list(rows.values_list("key", flat=True))
         assert len(keys) == len(set(keys)) == len(WorkspaceUserPreference.UserPreferenceKeys.choices)
+
+
+@pytest.mark.contract
+class TestCurrentActivityItem:
+    """The "Current activity" item starts shown, first among the personal items, and is the user's to move."""
+
+    @pytest.mark.django_db
+    def test_new_user_gets_it_shown_first(self, session_client, workspace):
+        url = reverse("workspace-user-preference", kwargs={"slug": workspace.slug})
+        data = session_client.get(url).data
+        assert data["current_activity"]["is_pinned"] is True
+        first = data["current_activity"]["sort_order"]
+        assert all(first < data[key]["sort_order"] for key in ("your_work", "drafts", "stickies"))
+
+    @pytest.mark.django_db
+    def test_existing_user_gets_it_above_their_order(self, session_client, create_user, workspace):
+        for key, order in (("your_work", 10), ("drafts", 20), ("stickies", 30)):
+            WorkspaceUserPreference.objects.create(
+                workspace=workspace, user=create_user, key=key, is_pinned=True, sort_order=order
+            )
+        url = reverse("workspace-user-preference", kwargs={"slug": workspace.slug})
+        data = session_client.get(url).data
+        assert data["current_activity"]["is_pinned"] is True
+        assert data["current_activity"]["sort_order"] < 10
+        # the other personal items keep their order
+        assert data["your_work"]["sort_order"] == 10
+
+    @pytest.mark.django_db
+    def test_turned_off_and_moved(self, session_client, workspace):
+        url = reverse("workspace-user-preference", kwargs={"slug": workspace.slug})
+        session_client.get(url)
+        session_client.patch(
+            url, [{"key": "current_activity", "is_pinned": False, "sort_order": 999999}], format="json"
+        )
+        data = session_client.get(url).data
+        assert data["current_activity"] == {"is_pinned": False, "sort_order": 999999}

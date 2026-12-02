@@ -116,6 +116,11 @@ export const coreRoutes: RouteConfigEntry[] = [
           ),
         ]),
 
+        // Current activity
+        layout("./(all)/[workspaceSlug]/(projects)/current-activity/layout.tsx", [
+          route(":workspaceSlug/current-activity", "./(all)/[workspaceSlug]/(projects)/current-activity/page.tsx"),
+        ]),
+
         // Product board
         layout("./(all)/[workspaceSlug]/(projects)/product-board/layout.tsx", [
           route(":workspaceSlug/product-board", "./(all)/[workspaceSlug]/(projects)/product-board/page.tsx"),

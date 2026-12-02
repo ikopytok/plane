@@ -245,5 +245,24 @@
       "name": "Название",
       "owner_none": "Не выбран"
     }
+  },
+  "current_activity": {
+    "title": "Текущая активность",
+    "user": "Пользователь",
+    "users_selected": "{count} чел.",
+    "reset_filter": "Сбросить только этот фильтр",
+    "search_people": "Поиск по имени или фамилии",
+    "no_people": "Никого не нашлось",
+    "team": "Команда",
+    "deadline_this_week": "Дедлайн на текущей неделе",
+    "empty": "Нет элементов за период",
+    "kinds": {
+      "task": "Задача",
+      "meeting": "Встреча",
+      "product": "Продукт"
+    },
+    "type": "Тип",
+    "no_responsible": "Без ответственного",
+    "priority": "Приоритет"
   }
 }

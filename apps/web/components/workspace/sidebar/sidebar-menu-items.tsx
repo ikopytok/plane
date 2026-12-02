@@ -56,6 +56,10 @@ export const SidebarMenuItems = observer(function SidebarMenuItems() {
     const personalItems: Array<(typeof items)[0] & { sort_order: number }> = [];
 
     // Add personal items based on preferences with their sort_order
+    const activityItem = WORKSPACE_SIDEBAR_STATIC_NAVIGATION_ITEMS["current-activity"];
+    if (personalPreferences.items.current_activity?.enabled && activityItem) {
+      personalItems.push({ ...activityItem, sort_order: personalPreferences.items.current_activity.sort_order });
+    }
     const stickiesItem = WORKSPACE_SIDEBAR_STATIC_NAVIGATION_ITEMS["stickies"];
     if (personalPreferences.items.stickies?.enabled && stickiesItem) {
       personalItems.push({

@@ -20,6 +20,7 @@ import type { TBoardField, TBoardView } from "@plane/types";
 import { cn } from "@plane/utils";
 // local imports
 import { BOARD_FIELDS, useBoardFields, useFieldLabels } from "./board-fields";
+import type { TFieldsScope } from "./board-fields";
 import { BOARD_FRAME_CLASS } from "./board";
 
 const frameClassName = "rounded-md border border-subtle bg-layer-transparent-hover p-2";
@@ -103,13 +104,13 @@ function ShownField({ field, hintId, label, onMove, onStep, onRemove }: TItemPro
   );
 }
 
-type TPanelProps = { workspaceSlug: string; view: TBoardView; onClose: () => void };
+type TPanelProps = { workspaceSlug: string; view: TBoardView; scope?: TFieldsScope; onClose: () => void };
 
 /** A floating window to pick and order the fields of the current view; changes apply on save only. */
-const FieldsPanel = observer(function FieldsPanel({ workspaceSlug, view, onClose }: TPanelProps) {
+const FieldsPanel = observer(function FieldsPanel({ workspaceSlug, view, scope, onClose }: TPanelProps) {
   const { t } = useTranslation();
-  const labels = useFieldLabels();
-  const { fields, save } = useBoardFields(workspaceSlug, view);
+  const labels = useFieldLabels(scope);
+  const { fields, save } = useBoardFields(workspaceSlug, view, scope);
   const [draft, setDraft] = useState<TBoardField[]>(fields);
   const [position, setPosition] = useState(() => ({ x: Math.max(16, window.innerWidth / 2 - 220), y: 120 }));
   const dragOffset = useRef<{ x: number; y: number } | null>(null);
@@ -249,10 +250,10 @@ const FieldsPanel = observer(function FieldsPanel({ workspaceSlug, view, onClose
   );
 });
 
-type TButtonProps = { workspaceSlug: string; view: TBoardView };
+type TButtonProps = { workspaceSlug: string; view: TBoardView; scope?: TFieldsScope };
 
 /** The setting between the view and the period: opens the fields of the current view. */
-export function BoardFieldsButton({ workspaceSlug, view }: TButtonProps) {
+export function BoardFieldsButton({ workspaceSlug, view, scope }: TButtonProps) {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
 
@@ -274,7 +275,15 @@ export function BoardFieldsButton({ workspaceSlug, view }: TButtonProps) {
         </Tooltip>
       </div>
       {/* a new window starts from the saved fields */}
-      {isOpen && <FieldsPanel key={view} workspaceSlug={workspaceSlug} view={view} onClose={() => setIsOpen(false)} />}
+      {isOpen && (
+        <FieldsPanel
+          key={view}
+          workspaceSlug={workspaceSlug}
+          view={view}
+          scope={scope}
+          onClose={() => setIsOpen(false)}
+        />
+      )}
     </>
   );
 }

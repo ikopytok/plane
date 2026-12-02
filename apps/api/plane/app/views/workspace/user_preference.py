@@ -15,6 +15,14 @@ from rest_framework.response import Response
 from rest_framework import status
 
 
+# Items of the personal part of the sidebar, ordered by the user.
+PERSONAL_KEYS = (
+    WorkspaceUserPreference.UserPreferenceKeys.STICKIES,
+    WorkspaceUserPreference.UserPreferenceKeys.YOUR_WORK,
+    WorkspaceUserPreference.UserPreferenceKeys.DRAFTS,
+)
+
+
 class WorkspaceUserPreferenceViewSet(BaseAPIView):
     model = WorkspaceUserPreference
     use_read_replica = True
@@ -38,19 +46,27 @@ class WorkspaceUserPreferenceViewSet(BaseAPIView):
             WorkspaceUserPreference.UserPreferenceKeys.STICKIES,
             WorkspaceUserPreference.UserPreferenceKeys.HOME,
             WorkspaceUserPreference.UserPreferenceKeys.WORKSPACE_SECTION,
+            WorkspaceUserPreference.UserPreferenceKeys.CURRENT_ACTIVITY,
         }
 
         if create_preference_keys:
+            orders = {key: 65535 + (i * 10000) for i, key in enumerate(create_preference_keys)}
+            activity = WorkspaceUserPreference.UserPreferenceKeys.CURRENT_ACTIVITY
+            if activity in orders:
+                # first among the personal items, right under the home item, until the user moves it
+                personal = dict(get_preference.filter(key__in=PERSONAL_KEYS).values_list("key", "sort_order"))
+                personal.update({key: order for key, order in orders.items() if key in PERSONAL_KEYS})
+                orders[activity] = min(personal.values(), default=65535) - 1
             WorkspaceUserPreference.objects.bulk_create(
                 [
                     WorkspaceUserPreference(
                         key=key,
                         user=request.user,
                         workspace=workspace,
-                        sort_order=(65535 + (i * 10000)),
+                        sort_order=orders[key],
                         is_pinned=key in pinned,
                     )
-                    for i, key in enumerate(create_preference_keys)
+                    for key in create_preference_keys
                 ],
                 batch_size=10,
                 ignore_conflicts=True,

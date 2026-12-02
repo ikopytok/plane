@@ -213,22 +213,37 @@ class WorkspaceUserPropertiesSerializer(BaseSerializer):
         read_only_fields = ["workspace", "user"]
 
     def validate_product_board_fields(self, value):
-        if not isinstance(value, dict) or set(value) - set(PRODUCT_BOARD_VIEWS):
-            raise serializers.ValidationError("Only the views of the product board can be set.")
-        for fields in value.values():
-            if not isinstance(fields, list) or not all(isinstance(field, str) for field in fields):
-                raise serializers.ValidationError("A view needs a list of fields.")
-            if set(fields) - set(PRODUCT_BOARD_FIELDS) or len(set(fields)) != len(fields):
-                raise serializers.ValidationError("The fields are unknown or repeated.")
-            if "name" not in fields:
-                raise serializers.ValidationError("The name is always shown.")
-        return value
+        return validate_board_fields(value)
+
+    def validate_activity_fields(self, value):
+        return validate_board_fields(value)
 
     def validate_product_board_timeline_width(self, value):
-        least, most = PRODUCT_BOARD_TIMELINE_WIDTH
-        if value is not None and not least <= value <= most:
-            raise serializers.ValidationError(f"The width must be from {least} to {most} pixels.")
-        return value
+        return validate_timeline_width(value)
+
+    def validate_activity_timeline_width(self, value):
+        return validate_timeline_width(value)
+
+
+def validate_board_fields(value):
+    """Fields of each view of a board: known, not repeated, always with the name."""
+    if not isinstance(value, dict) or set(value) - set(PRODUCT_BOARD_VIEWS):
+        raise serializers.ValidationError("Only the views of the product board can be set.")
+    for fields in value.values():
+        if not isinstance(fields, list) or not all(isinstance(field, str) for field in fields):
+            raise serializers.ValidationError("A view needs a list of fields.")
+        if set(fields) - set(PRODUCT_BOARD_FIELDS) or len(set(fields)) != len(fields):
+            raise serializers.ValidationError("The fields are unknown or repeated.")
+        if "name" not in fields:
+            raise serializers.ValidationError("The name is always shown.")
+    return value
+
+
+def validate_timeline_width(value):
+    least, most = PRODUCT_BOARD_TIMELINE_WIDTH
+    if value is not None and not least <= value <= most:
+        raise serializers.ValidationError(f"The width must be from {least} to {most} pixels.")
+    return value
 
 
 class WorkspaceUserLinkSerializer(BaseSerializer):

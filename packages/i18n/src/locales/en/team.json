@@ -245,5 +245,24 @@
       "name": "Name",
       "owner_none": "Not chosen"
     }
+  },
+  "current_activity": {
+    "title": "Current activity",
+    "user": "User",
+    "users_selected": "{count} people",
+    "reset_filter": "Reset only this filter",
+    "search_people": "Search by first or last name",
+    "no_people": "Nobody found",
+    "team": "Team",
+    "deadline_this_week": "Deadline this week",
+    "empty": "No work items for the period",
+    "kinds": {
+      "task": "Task",
+      "meeting": "Meeting",
+      "product": "Product"
+    },
+    "type": "Type",
+    "no_responsible": "Nobody responsible",
+    "priority": "Priority"
   }
 }
