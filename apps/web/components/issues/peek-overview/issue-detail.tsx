@@ -32,6 +32,8 @@ import { IssueDetailMetaRow } from "../issue-detail/detail-meta-row";
 import { IssueParentDetail } from "../issue-detail/parent";
 import { IssueReaction } from "../issue-detail/reactions";
 import { IssueTitleInput } from "../title-input";
+import { kindOf, productTypeIdOf } from "@/components/products/kind-icon";
+import { ProductRequirementsLink } from "@/components/products/requirements-link";
 // services init
 const workItemVersionService = new WorkItemVersionService();
 
@@ -75,6 +77,7 @@ export const PeekOverviewIssueDetails = observer(function PeekOverviewIssueDetai
   const issue = issueId ? getIssueById(issueId) : undefined;
 
   if (!issue || !issue.project_id) return <></>;
+  const requirementsTypeId = kindOf(issue.kind) === "product" ? productTypeIdOf(issue) : null;
 
   const issueDescription =
     issue.description_html !== undefined || issue.description_html !== null
@@ -116,6 +119,11 @@ export const PeekOverviewIssueDetails = observer(function PeekOverviewIssueDetai
         containerClassName="-ml-3 [&_textarea]:block [&_textarea]:px-3 [&_textarea]:text-h4-semibold"
         readOnlyClassName="text-h4-semibold"
       />
+
+      {/* a product's requirements right under its name, before the properties and the description */}
+      {requirementsTypeId && (
+        <ProductRequirementsLink workspaceSlug={workspaceSlug} productTypeId={requirementsTypeId} />
+      )}
 
       <IssueDetailMetaRow
         workspaceSlug={workspaceSlug}

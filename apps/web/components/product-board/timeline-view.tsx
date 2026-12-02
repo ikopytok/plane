@@ -13,7 +13,7 @@ import type { TBoardProduct, TBoardState } from "@plane/types";
 import { ProductPriorityBadge } from "@/components/products/priority-badge";
 // local imports
 import { DEADLINE_BAR_TEXT, formatBoardDate, getDeadlineBarColor, groupBy, useDeadlineLabel } from "./board";
-import { shortText, timelineName, useBoardFields, useFieldValue } from "./board-fields";
+import { shortText, useBoardFields, useFieldValue, useTimelineWidth } from "./board-fields";
 import { BoardDaysLeft } from "./deadline-badge";
 import type { TGrouping, TScale } from "./board";
 import type { TSave } from "./fields";
@@ -75,14 +75,15 @@ export const BoardTimelineView = observer(function BoardTimelineView(props: Prop
   const names = useBoardNames(workspaceSlug);
   const deadlineLabel = useDeadlineLabel();
   const { fields } = useBoardFields(workspaceSlug, "timeline");
+  const { width: labelWidth, save: saveLabelWidth } = useTimelineWidth(workspaceSlug);
   const renderValue = useFieldValue({
     workspaceSlug,
     states,
     save,
     onOpen,
-    formatName: timelineName,
     formatComment: shortText,
     hideEmpty: true,
+    isWhole: true,
   });
 
   const groupKey = (product: TBoardProduct) => {
@@ -108,6 +109,8 @@ export const BoardTimelineView = observer(function BoardTimelineView(props: Prop
       groups={groups}
       scale={scale}
       onOpen={onOpen}
+      labelWidth={labelWidth}
+      onLabelWidthChange={(next) => void saveLabelWidth(next)}
       canEdit={(product) => product.can_edit}
       // the whole bar in the color of "days to deadline", without the progress
       getBar={(product) => ({
@@ -120,18 +123,15 @@ export const BoardTimelineView = observer(function BoardTimelineView(props: Prop
       renderPreview={(product) => <ProductPreview workspaceSlug={workspaceSlug} product={product} />}
       onMove={(product, edge, date) => void save(product, { [edge]: date })}
       renderLabel={(product) => (
-        // the fields flow as words: each as wide as its content, on the next line only when it does not fit
+        // the fields flow as words: each whole and as wide as its content, on the next line only when it does
+        // not fit; the name alone wraps, word by word, when it is wider than the left part
         <span className="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           {fields.map((field) => {
             // an empty field is left out with its room
             const value = renderValue(field, product);
             if (value === null) return null;
             return (
-              <span
-                key={field}
-                data-field={field}
-                className="flex max-w-full min-w-0 shrink-0 items-center overflow-hidden"
-              >
+              <span key={field} data-field={field} className="flex max-w-full shrink-0 items-center">
                 {value}
               </span>
             );

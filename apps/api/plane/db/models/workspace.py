@@ -379,6 +379,8 @@ class WorkspaceUserProperties(BaseModel):
     # Fields of each view of the product board, in order: {"timeline": [...], "table": [...], "kanban": [...]}.
     # A missing view shows its default fields.
     product_board_fields = models.JSONField(default=dict, blank=True)
+    # Width in pixels of the left part of the product board timeline, as its reader dragged it; empty is the default.
+    product_board_timeline_width = models.PositiveIntegerField(null=True, blank=True)
 
     class Meta:
         unique_together = ["workspace", "user", "deleted_at"]

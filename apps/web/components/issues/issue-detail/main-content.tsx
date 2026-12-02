@@ -32,6 +32,8 @@ import { IssueDetailWidgets } from "../issue-detail-widgets";
 import { NameDescriptionUpdateStatus } from "../issue-update-status";
 import { PeekOverviewProperties } from "../peek-overview/properties";
 import { IssueTitleInput } from "../title-input";
+import { kindOf, productTypeIdOf } from "@/components/products/kind-icon";
+import { ProductRequirementsLink } from "@/components/products/requirements-link";
 import { DescriptionOverflow } from "./description-overflow";
 import { IssueDetailMetaRow } from "./detail-meta-row";
 import { IssueActivity } from "./issue-activity";
@@ -80,6 +82,7 @@ export const IssueMainContent = observer(function IssueMainContent(props: Props)
   }, [isSubmitting, setShowAlert, setIsSubmitting]);
 
   if (!issue || !issue.project_id) return <></>;
+  const requirementsTypeId = kindOf(issue.kind) === "product" ? productTypeIdOf(issue) : null;
 
   const isPeekModeActive = Boolean(peekIssue);
 
@@ -140,6 +143,11 @@ export const IssueMainContent = observer(function IssueMainContent(props: Props)
             readOnlyClassName="text-h3-semibold"
           />
         </div>
+
+        {/* a product's requirements right under its name, before the properties and the description */}
+        {requirementsTypeId && (
+          <ProductRequirementsLink workspaceSlug={workspaceSlug} productTypeId={requirementsTypeId} />
+        )}
 
         <IssueDetailMetaRow
           workspaceSlug={workspaceSlug}

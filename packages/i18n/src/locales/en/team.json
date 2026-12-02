@@ -238,6 +238,7 @@
     "choose_state": "Choose a state",
     "open_in_project": "Open in the project",
     "move_start": "Move the start",
+    "label_width": "Width of the product part",
     "move_end": "Move the end",
     "today": "Today",
     "card": {

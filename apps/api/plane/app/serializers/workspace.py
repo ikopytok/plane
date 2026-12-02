@@ -201,6 +201,9 @@ PRODUCT_BOARD_FIELDS = (
     "deadline",
     "days_left",
 )
+# The left part of the product board timeline: from 2 cm (in CSS pixels) to 80% of a very wide screen.
+# The client keeps it within 80% of the actual window.
+PRODUCT_BOARD_TIMELINE_WIDTH = (76, 8000)
 
 
 class WorkspaceUserPropertiesSerializer(BaseSerializer):
@@ -219,6 +222,12 @@ class WorkspaceUserPropertiesSerializer(BaseSerializer):
                 raise serializers.ValidationError("The fields are unknown or repeated.")
             if "name" not in fields:
                 raise serializers.ValidationError("The name is always shown.")
+        return value
+
+    def validate_product_board_timeline_width(self, value):
+        least, most = PRODUCT_BOARD_TIMELINE_WIDTH
+        if value is not None and not least <= value <= most:
+            raise serializers.ValidationError(f"The width must be from {least} to {most} pixels.")
         return value
 
 

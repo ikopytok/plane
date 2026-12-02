@@ -40,9 +40,23 @@ type Props<T> = {
   renderPreview?: (item: T) => ReactNode;
   /** The least height of an item row; a row grows with its label. */
   rowHeight?: number;
+  /** Width of the left part; without it the part keeps the usual width. */
+  labelWidth?: number;
+  /** Given, the border of the left part is dragged, and the width it was dropped at is given here. */
+  onLabelWidthChange?: (width: number) => void;
 };
 
 export const LABEL_WIDTH = 360;
+/** The left part is never narrower than 2 cm, in CSS pixels. */
+export const LABEL_MIN_WIDTH = 76;
+/** Nor wider than this share of the window. */
+const LABEL_MAX_SHARE = 0.8;
+const LABEL_KEY_STEP = 16;
+const labelMaxWidth = () =>
+  typeof window === "undefined"
+    ? Number.MAX_SAFE_INTEGER
+    : Math.max(LABEL_MIN_WIDTH, Math.floor(window.innerWidth * LABEL_MAX_SHARE));
+const clampLabelWidth = (value: number) => Math.min(Math.max(Math.round(value), LABEL_MIN_WIDTH), labelMaxWidth());
 // date chips next to a bar as on the timeline of a project: a soft ground in the accent of the reader's theme
 const chipClassName =
   "pointer-events-none absolute top-1/2 z-10 -translate-y-1/2 rounded-sm bg-accent-subtle px-2 py-1 text-caption-sm-regular whitespace-nowrap text-tertiary";
@@ -68,6 +82,8 @@ export function ProductTimeline<T extends TTimelineItem>(props: Props<T>) {
     barText,
     renderPreview,
     rowHeight = ROW_HEIGHT,
+    labelWidth: savedLabelWidth = LABEL_WIDTH,
+    onLabelWidthChange,
   } = props;
   // states
   const [collapsed, setCollapsed] = useState<string[]>([]);
@@ -81,9 +97,14 @@ export function ProductTimeline<T extends TTimelineItem>(props: Props<T>) {
   const [viewport, setViewport] = useState({ top: 0, height: 1000 });
   const dragStart = useRef(0);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  // the width while its border is dragged, and the window it is kept within
+  const [draggedLabelWidth, setDraggedLabelWidth] = useState<number | null>(null);
+  const labelDragStart = useRef({ x: 0, width: 0 });
+  const [, setWindowWidth] = useState(0);
   // hooks
   const { t, currentLocale } = useTranslation();
   // derived values
+  const labelWidth = clampLabelWidth(draggedLabelWidth ?? savedLabelWidth);
   const today = new Date().toLocaleDateString("en-CA");
   const items = useMemo(() => groups.flatMap((group) => group.items), [groups]);
   const { from, to } = getPeriod(items, today);
@@ -143,6 +164,43 @@ export function ProductTimeline<T extends TTimelineItem>(props: Props<T>) {
     resizeObserver.observe(element);
     return () => resizeObserver.disconnect();
   }, []);
+
+  // a narrower window narrows the left part with it, the saved width stays
+  useEffect(() => {
+    if (!onLabelWidthChange) return;
+    const onResize = () => setWindowWidth(window.innerWidth);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [onLabelWidthChange]);
+
+  const borderProps = {
+    onPointerDown: (event: PointerEvent<HTMLDivElement>) => {
+      event.preventDefault();
+      event.currentTarget.setPointerCapture(event.pointerId);
+      labelDragStart.current = { x: event.clientX, width: labelWidth };
+      setDraggedLabelWidth(labelWidth);
+    },
+    onPointerMove: (event: PointerEvent<HTMLDivElement>) => {
+      if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+      const { x, width: startWidth } = labelDragStart.current;
+      setDraggedLabelWidth(clampLabelWidth(startWidth + event.clientX - x));
+    },
+    onPointerUp: (event: PointerEvent<HTMLDivElement>) => {
+      if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+      const { x, width: startWidth } = labelDragStart.current;
+      const next = clampLabelWidth(startWidth + event.clientX - x);
+      setDraggedLabelWidth(null);
+      if (next !== savedLabelWidth) onLabelWidthChange?.(next);
+    },
+    onPointerCancel: () => setDraggedLabelWidth(null),
+    onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => {
+      const step = event.key === "ArrowLeft" ? -LABEL_KEY_STEP : event.key === "ArrowRight" ? LABEL_KEY_STEP : 0;
+      if (!step) return;
+      event.preventDefault();
+      const next = clampLabelWidth(labelWidth + step);
+      if (next !== labelWidth) onLabelWidthChange?.(next);
+    },
+  };
 
   // today in view when the scale changes
   useEffect(() => {
@@ -316,10 +374,10 @@ export function ProductTimeline<T extends TTimelineItem>(props: Props<T>) {
     );
   };
 
-  const rowStyle = { width: LABEL_WIDTH + width };
+  const rowStyle = { width: labelWidth + width };
   const labelClassName = "sticky left-0 z-10 flex shrink-0 items-center border-r border-subtle bg-surface-1 px-3";
 
-  return (
+  const chart = (
     <div
       ref={scrollRef}
       // scrolls in both directions, so it has to be reachable with the keyboard
@@ -336,10 +394,13 @@ export function ProductTimeline<T extends TTimelineItem>(props: Props<T>) {
             : { top: scrollTop, height: clientHeight }
         );
       }}
-      className={cn("relative overflow-auto rounded-md border border-subtle", className)}
+      className={cn(
+        "relative overflow-auto rounded-md border border-subtle",
+        onLabelWidthChange ? "h-full" : className
+      )}
     >
       <div className="sticky top-0 z-20 flex h-11 border-b border-subtle bg-surface-1" style={rowStyle}>
-        <div className={labelClassName} style={{ width: LABEL_WIDTH }} />
+        <div className={labelClassName} style={{ width: labelWidth }} />
         <div className="relative" style={{ width }}>
           {getTicks(from, to, scale).map((tick) => (
             <span
@@ -366,7 +427,7 @@ export function ProductTimeline<T extends TTimelineItem>(props: Props<T>) {
         <div
           aria-hidden
           className="pointer-events-none absolute inset-y-0 w-px bg-danger-primary"
-          style={{ left: LABEL_WIDTH + todayLeft }}
+          style={{ left: labelWidth + todayLeft }}
           title={t("product_board.today")}
         />
         {visibleRows.map(({ key, top, height, group, item }) => (
@@ -379,7 +440,7 @@ export function ProductTimeline<T extends TTimelineItem>(props: Props<T>) {
           >
             {item ? (
               <>
-                <div className={cn(labelClassName, "overflow-hidden")} style={{ width: LABEL_WIDTH }}>
+                <div className={cn(labelClassName, "overflow-hidden")} style={{ width: labelWidth }}>
                   <div ref={observeLabel} data-label-for={item.id} className="w-full min-w-0 py-1.5">
                     {renderLabel(item)}
                   </div>
@@ -404,6 +465,37 @@ export function ProductTimeline<T extends TTimelineItem>(props: Props<T>) {
             )}
           </div>
         ))}
+      </div>
+    </div>
+  );
+
+  if (!onLabelWidthChange) return chart;
+  const isDragging = draggedLabelWidth !== null;
+  return (
+    // the left part stays in place while the chart scrolls, so its border is always at its width
+    <div className={cn("relative", className)}>
+      {chart}
+      {/* oxlint-disable-next-line jsx_a11y/no-noninteractive-tabindex -- a separator that moves is a widget */}
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        aria-label={t("product_board.label_width")}
+        aria-valuenow={labelWidth}
+        aria-valuemin={LABEL_MIN_WIDTH}
+        aria-valuemax={labelMaxWidth()}
+        tabIndex={0}
+        data-label-border
+        className="group/border absolute inset-y-px z-30 w-2 -translate-x-1/2 cursor-col-resize touch-none focus-visible:outline-none"
+        style={{ left: labelWidth }}
+        {...borderProps}
+      >
+        <span
+          aria-hidden
+          className={cn(
+            "absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-accent-primary opacity-0 transition-opacity group-hover/border:opacity-100 group-focus-visible/border:opacity-100",
+            { "opacity-100": isDragging }
+          )}
+        />
       </div>
     </div>
   );
