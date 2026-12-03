@@ -143,6 +143,7 @@ export const IssueDefaultProperties = observer(function IssueDefaultProperties(p
                 handleFormChange();
               }}
               variant="pill-md"
+              withType={false}
             />
           )}
         />

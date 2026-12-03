@@ -457,6 +457,19 @@ class TestProductTypes:
         assert "<script" not in created.data["requirements_html"]
         assert call(s.member, "patch", f"{url}{created.data['id']}/", {"name": "Z"}).status_code == 403
 
+    def test_requirements_page_from_the_start(self, s):
+        url = f"/api/workspaces/{s.ws.slug}/product-types/"
+        # every type of the initial list has its page
+        for item in call(s.member, "get", url).data:
+            assert item["requirements_html"] not in ("", "<p></p>"), item["name"]
+        empty = call(s.root, "post", url, {"name": "Новый <тип>"}).data
+        assert empty["requirements_html"] == "<h2>Требования к Новый &lt;тип&gt;</h2><p></p>"
+        written = call(s.root, "post", url, {"name": "Другой", "requirements_html": "<p>Своё</p>"}).data
+        assert written["requirements_html"] == "<p>Своё</p>"
+        # emptied later, the page stays empty: the template is only for a new type
+        cleared = call(s.root, "patch", f"{url}{written['id']}/", {"requirements_html": ""})
+        assert cleared.data["requirements_html"] == "<p></p>"
+
     def test_delete(self, s):
         url = f"/api/workspaces/{s.ws.slug}/product-types/"
         product = create(s)

@@ -32,8 +32,8 @@ import { IssueDetailWidgets } from "../issue-detail-widgets";
 import { NameDescriptionUpdateStatus } from "../issue-update-status";
 import { PeekOverviewProperties } from "../peek-overview/properties";
 import { IssueTitleInput } from "../title-input";
-import { kindOf, productTypeIdOf } from "@/components/products/kind-icon";
-import { ProductRequirementsLink } from "@/components/products/requirements-link";
+import { kindOf } from "@/components/products/kind-icon";
+import { ProductTypeHeader } from "@/components/products/type-header";
 import { DescriptionOverflow } from "./description-overflow";
 import { IssueDetailMetaRow } from "./detail-meta-row";
 import { IssueActivity } from "./issue-activity";
@@ -82,7 +82,7 @@ export const IssueMainContent = observer(function IssueMainContent(props: Props)
   }, [isSubmitting, setShowAlert, setIsSubmitting]);
 
   if (!issue || !issue.project_id) return <></>;
-  const requirementsTypeId = kindOf(issue.kind) === "product" ? productTypeIdOf(issue) : null;
+  const isProduct = kindOf(issue.kind) === "product";
 
   const isPeekModeActive = Boolean(peekIssue);
 
@@ -144,9 +144,14 @@ export const IssueMainContent = observer(function IssueMainContent(props: Props)
           />
         </div>
 
-        {/* a product's requirements right under its name, before the properties and the description */}
-        {requirementsTypeId && (
-          <ProductRequirementsLink workspaceSlug={workspaceSlug} productTypeId={requirementsTypeId} />
+        {/* a product's type right under its name, with the link to its requirements; then the description */}
+        {isProduct && projectId && (
+          <ProductTypeHeader
+            workspaceSlug={workspaceSlug}
+            projectId={projectId}
+            issueId={issueId}
+            disabled={isArchived || !isEditable}
+          />
         )}
 
         <IssueDetailMetaRow

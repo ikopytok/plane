@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { observer } from "mobx-react";
 import { InputField } from "@makeplane/propel/components/input-field";
 import { TextAreaField } from "@makeplane/propel/components/text-area-field";
-import { CubeOutline, FlagOutline, UserOutline } from "@makeplane/propel/icons";
+import { FlagOutline, UserOutline } from "@makeplane/propel/icons";
 // plane imports
 import { useTranslation } from "@plane/i18n";
 import type { TProductPayload } from "@plane/types";
@@ -18,12 +18,9 @@ import { SidebarPropertyListItem } from "@/components/common/layout/sidebar/prop
 import { MemberSelect } from "@/components/dropdowns/member/member-select";
 // hooks
 import { useMember } from "@/hooks/store/use-member";
-import { useProductTypes } from "@/hooks/use-product-types";
 // local imports
 import { ProductIndicatorBadge } from "./indicator-badge";
 import { ProductPrioritySelect } from "./priority-select";
-import { ProductTypeIcon } from "./type-badge";
-import { ProductTypeSelect } from "./type-select";
 import { useProduct, useProductUpdate } from "./use-product";
 
 type Props = {
@@ -35,20 +32,17 @@ type Props = {
 
 const asPercent = (value: number | null | undefined) => (value === null || value === undefined ? "—" : `${value}%`);
 
-/** Product fields, progress and deadline indicator in the sidebar of a product. */
+/** Product fields, progress and deadline indicator in the sidebar of a product; the type is under the name. */
 export const ProductSection = observer(function ProductSection(props: Props) {
   const { workspaceSlug, projectId, issueId, disabled } = props;
   // states
   const [progress, setProgress] = useState("");
   const [comment, setComment] = useState("");
-  // the type just picked, shown before the server answers
-  const [pickedTypeId, setPickedTypeId] = useState<string | null>(null);
   // hooks
   const { t } = useTranslation();
   const { getUserDetails } = useMember();
   const { product, reload } = useProduct(workspaceSlug, projectId, issueId);
   const update = useProductUpdate(workspaceSlug, projectId, issueId);
-  const { typeMap } = useProductTypes(workspaceSlug);
   // derived values
   const savedProgress = product?.manual_progress?.toString() ?? "";
   const savedComment = product?.status_comment ?? "";
@@ -76,33 +70,11 @@ export const ProductSection = observer(function ProductSection(props: Props) {
     if (!(await save({ status_comment: comment.trim() }))) setComment(savedComment);
   };
 
-  const typeId = pickedTypeId ?? product.product_type_id;
-  const selectedType = typeId ? typeMap[typeId] : undefined;
-  const changeType = async (product_type_id: string) => {
-    setPickedTypeId(product_type_id);
-    await save({ product_type_id });
-    setPickedTypeId(null);
-  };
-
   const openTasks = (product.total_tasks ?? 0) - (product.completed_tasks ?? 0);
   const commentAuthor = product.status_comment_by ? getUserDetails(product.status_comment_by)?.display_name : undefined;
 
   return (
     <div className="flex flex-col gap-2">
-      <SidebarPropertyListItem
-        icon={CubeOutline}
-        // the icon of the chosen type in its color, the cube without one
-        iconElement={selectedType ? <ProductTypeIcon type={selectedType} size={16} useTypeColor /> : undefined}
-        label={t("product.type")}
-      >
-        {/* the requirements of the type are under the name of the product */}
-        <ProductTypeSelect
-          workspaceSlug={workspaceSlug}
-          value={typeId}
-          onChange={(product_type_id) => void changeType(product_type_id)}
-          disabled={disabled}
-        />
-      </SidebarPropertyListItem>
       <SidebarPropertyListItem icon={FlagOutline} label={t("product.priority")}>
         <ProductPrioritySelect
           value={product.priority ?? "base"}

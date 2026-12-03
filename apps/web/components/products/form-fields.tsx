@@ -20,21 +20,25 @@ type Props = {
   value: TProductPayload;
   onChange: (value: TProductPayload) => void;
   variant: "pill-md" | "select-md";
+  /** False where the type is chosen apart, under the name of the work item. */
+  withType?: boolean;
 };
 
 /** Type and owner, the fields a new product needs besides its dates. */
 export const ProductFormFields = observer(function ProductFormFields(props: Props) {
-  const { workspaceSlug, projectId, value, onChange, variant } = props;
+  const { workspaceSlug, projectId, value, onChange, variant, withType = true } = props;
   const { t } = useTranslation();
 
   return (
     <>
-      <ProductTypeSelect
-        workspaceSlug={workspaceSlug}
-        value={value.product_type_id}
-        onChange={(product_type_id) => onChange({ ...value, product_type_id })}
-        variant={variant}
-      />
+      {withType && (
+        <ProductTypeSelect
+          workspaceSlug={workspaceSlug}
+          value={value.product_type_id}
+          onChange={(product_type_id) => onChange({ ...value, product_type_id })}
+          variant={variant}
+        />
+      )}
       <MemberSelect
         projectId={projectId ?? undefined}
         value={value.owner_id}
@@ -42,7 +46,7 @@ export const ProductFormFields = observer(function ProductFormFields(props: Prop
         placeholder={t("product.owner")}
         variant={variant}
       />
-      {value.product_type_id && (
+      {withType && value.product_type_id && (
         <ProductRequirementsLink workspaceSlug={workspaceSlug} productTypeId={value.product_type_id} />
       )}
     </>
