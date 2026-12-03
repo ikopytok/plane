@@ -80,6 +80,9 @@ export type Properties = {
   updated_on: boolean;
 };
 
+/** What a workspace admin may change of a member's account. */
+export type TMemberName = Partial<Pick<IUserLite, "first_name" | "last_name" | "display_name">>;
+
 export interface IWorkspaceMember {
   id: string;
   member: IUserLite;

@@ -22,33 +22,40 @@ export const weekOf = (day: string): { from: string; to: string } => {
 export const lastDayOf = (item: Pick<TActivityItem, "start_date" | "target_date">): string | null =>
   item.target_date ?? item.start_date;
 
-/** The filters of the page; none of them is kept between visits. */
-export type TActivityFilters = {
-  people: string[];
-  team: string | null;
+/** Whose items: the people and the team of the block beside the views; none of them is kept between visits. */
+export type TPeopleFilters = { people: string[]; team: string | null };
+
+/** The filters of the block under the views; none of them is kept between visits. */
+export type TListFilters = {
   from: string;
   to: string;
+  kind: string[];
+  /** Product types: they concern products only. */
   type: string[];
+  portfolio: string[];
+  project: string[];
   status: string[];
   priority: string[];
   deadline: string[];
   isDeadlineThisWeek: boolean;
 };
 
-export const defaultFilters = (userId: string | undefined): TActivityFilters => ({
+export const defaultPeopleFilters = (userId: string | undefined): TPeopleFilters => ({
   people: userId ? [userId] : [],
   team: null,
+});
+
+export const defaultListFilters = (): TListFilters => ({
   ...weekOf(localToday()),
+  kind: [],
   type: [],
+  portfolio: [],
+  project: [],
   status: [],
   priority: [],
   deadline: [],
   isDeadlineThisWeek: false,
 });
-
-/** The value of the type filter: the kind of a task or a meeting, the type of a product. */
-export const typeKeyOf = (item: TActivityItem): string =>
-  item.kind === "product" ? `product:${item.product_type_id}` : item.kind;
 
 /** The value of the priority filter, the product's own for a product. */
 export const priorityKeyOf = (item: TActivityItem): string =>
@@ -63,10 +70,14 @@ const rangeOf = (daysLeft: number | null): (typeof DEADLINE_RANGES)[number] | nu
 };
 
 /** Whether an item passes the filters the page applies itself; all of them at once. */
-export const matchesActivity = (item: TActivityItem, filters: TActivityFilters, today: string): boolean => {
+export const matchesActivity = (item: TActivityItem, filters: TListFilters, today: string): boolean => {
   // finished and cancelled items show only when the state filter asks for them
   if (filters.status.length ? !filters.status.includes(item.state_group) : CLOSED.has(item.state_group)) return false;
-  if (filters.type.length && !filters.type.includes(typeKeyOf(item))) return false;
+  if (filters.kind.length && !filters.kind.includes(item.kind)) return false;
+  // a product type leaves the products of that type
+  if (filters.type.length && (item.kind !== "product" || !filters.type.includes(item.product_type_id))) return false;
+  if (filters.portfolio.length && !filters.portfolio.includes(item.portfolio_id ?? "")) return false;
+  if (filters.project.length && !filters.project.includes(item.project_id ?? "")) return false;
   if (filters.priority.length && !filters.priority.includes(priorityKeyOf(item))) return false;
   if (filters.deadline.length) {
     const range = rangeOf(item.days_left);

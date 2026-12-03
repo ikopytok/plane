@@ -6,7 +6,7 @@
 
 import { observer } from "mobx-react";
 import { Outlet } from "react-router";
-import { ActivityOutline } from "@makeplane/propel/icons";
+import { YourWorkOutline } from "@makeplane/propel/icons";
 // plane imports
 import { Breadcrumbs } from "@plane/blocks/breadcrumb";
 import { Header } from "@plane/blocks/layout";
@@ -29,7 +29,7 @@ function CurrentActivityLayout() {
                   component={
                     <BreadcrumbLink
                       label={t("current_activity.title")}
-                      icon={<ActivityOutline className="size-4 text-tertiary" />}
+                      icon={<YourWorkOutline className="size-4 text-tertiary" />}
                       isLast
                     />
                   }

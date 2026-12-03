@@ -10,7 +10,7 @@ import { Controller, useForm } from "react-hook-form";
 // plane imports
 import { ROLE, EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
-import { DeactivatedUserOutline, DeleteOutline, MoreHorizontalOutline } from "@makeplane/propel/icons";
+import { DeactivatedUserOutline, DeleteOutline, EditOutline, MoreHorizontalOutline } from "@makeplane/propel/icons";
 import { Avatar } from "@makeplane/propel/components/avatar";
 import { Badge } from "@makeplane/propel/components/badge";
 import { Icon } from "@makeplane/propel/components/icon";
@@ -38,6 +38,8 @@ type NameProps = {
   isAdmin: boolean;
   currentUser: IUser | undefined;
   setRemoveMemberModal: (rowData: RowData) => void;
+  /** Only workspace admins rename members. */
+  setEditNameMember: (rowData: RowData) => void;
 };
 
 type TRoleOption = { key: EUserPermissions; label: string };
@@ -53,7 +55,7 @@ type AccountTypeProps = {
 };
 
 export function NameColumn(props: NameProps) {
-  const { rowData, workspaceSlug, isAdmin, currentUser, setRemoveMemberModal } = props;
+  const { rowData, workspaceSlug, isAdmin, currentUser, setRemoveMemberModal, setEditNameMember } = props;
   // plane hooks
   const { t } = useTranslation();
   // derived values
@@ -92,6 +94,13 @@ export function NameColumn(props: NameProps) {
                 }
               />
               <MenuContent side="bottom" align="end">
+                {isAdmin && (
+                  <MenuItem
+                    icon={<Icon icon={EditOutline} />}
+                    label={t("workspace_members.edit_name")}
+                    onClick={() => setEditNameMember(rowData)}
+                  />
+                )}
                 <MenuItem
                   icon={<Icon icon={DeleteOutline} />}
                   label={id === currentUser?.id ? t("leave") : t("remove")}

@@ -263,6 +263,18 @@
     },
     "type": "Тип",
     "no_responsible": "Без ответственного",
-    "priority": "Приоритет"
+    "priority": "Приоритет",
+    "whose": "Чьи элементы",
+    "reset_team": "Сбросить только команду",
+    "kind": "Тип элемента",
+    "product_type": "Тип продукта",
+    "portfolio": "Портфель",
+    "project": "Проект"
+  },
+  "workspace_members": {
+    "edit_name": "Изменить имя",
+    "edit_name_title": "Изменить имя участника",
+    "name_updated": "Имя участника обновлено.",
+    "name_required": "Заполните поле."
   }
 }

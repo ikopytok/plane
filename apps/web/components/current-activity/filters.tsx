@@ -24,14 +24,18 @@ import { BOARD_FRAME_CLASS, DEADLINE_RANGES, STATE_GROUPS, optionTextClass } fro
 import { PRIORITIES } from "@/components/products/priority-badge";
 // hooks
 import { useMember } from "@/hooks/store/use-member";
+import { useProject } from "@/hooks/store/use-project";
 import { useTeam } from "@/hooks/store/use-team";
 import { useProductTypes } from "@/hooks/use-product-types";
 // local imports
-import { matchesName, priorityKeyOf, typeKeyOf } from "./helper";
-import type { TActivityFilters } from "./helper";
+import { matchesName, priorityKeyOf } from "./helper";
+import type { TListFilters, TPeopleFilters } from "./helper";
 
 type TOption = { id: string; name: string };
-type TListKey = "type" | "status" | "priority" | "deadline";
+type TListKey = "kind" | "type" | "portfolio" | "project" | "status" | "priority" | "deadline";
+
+const LIST_KEYS: TListKey[] = ["kind", "type", "portfolio", "project", "status", "priority", "deadline"];
+const KINDS = ["task", "product", "meeting"] as const;
 
 const WORK_PRIORITIES = ["urgent", "high", "medium", "low", "none"] as const;
 const inputClassName = "h-7 rounded-md border border-strong bg-layer-2 px-2";
@@ -140,20 +144,102 @@ const PeopleFilter = observer(function PeopleFilter({ workspaceSlug, value, onCh
   );
 });
 
+type TPeopleTeamProps = {
+  workspaceSlug: string;
+  filters: TPeopleFilters;
+  onChange: (changes: Partial<TPeopleFilters>) => void;
+};
+
+/** A cross that clears one filter, shown only while the filter has a value. */
+function ResetOne({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <IconButton
+      variant="ghost"
+      size="sm"
+      icon={<Icon icon={CloseOutline} />}
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+    />
+  );
+}
+
+/**
+ * Whose items show: the people and the team, in a frame of their own beside the views. Always in sight; with
+ * neither chosen nothing shows.
+ */
+export const PeopleTeamFilters = observer(function PeopleTeamFilters(props: TPeopleTeamProps) {
+  const { workspaceSlug, filters, onChange } = props;
+  const { t } = useTranslation();
+  const { activeTeams } = useTeam();
+  const teams: TOption[] = activeTeams.map((team) => ({ id: team.id, name: team.name }));
+  const label = t("current_activity.team");
+
+  return (
+    <div
+      role="group"
+      aria-label={t("current_activity.whose")}
+      data-people-team
+      className={cn(BOARD_FRAME_CLASS, "flex items-center gap-1")}
+    >
+      <PeopleFilter workspaceSlug={workspaceSlug} value={filters.people} onChange={(people) => onChange({ people })} />
+      {/* one team at a time: it narrows the people, not the projects */}
+      <span data-filter-wrap="team" className="flex items-center gap-0.5">
+        <Select<TOption>
+          multiple
+          getValues={() => teams}
+          value={teams.filter((team) => team.id === filters.team)}
+          onChange={(ids) => onChange({ team: ids.at(-1) ?? null })}
+          getOptionValue={(option) => option.id}
+          getOptionLabel={(option) => option.name}
+          placeholder={label}
+          pinSelected={false}
+        >
+          <Select.Trigger<TOption> variant="pill-md">
+            {(selected) => (
+              <span
+                data-filter="team"
+                data-selected={selected.length > 0}
+                className={`truncate ${optionTextClass(selected.length > 0)}`}
+              >
+                {label}
+                {selected.length > 0 && `: ${selected[0].name}`}
+              </span>
+            )}
+          </Select.Trigger>
+        </Select>
+        {filters.team && <ResetOne label={t("current_activity.reset_team")} onClick={() => onChange({ team: null })} />}
+      </span>
+      {(filters.people.length > 0 || filters.team) && (
+        <Button
+          variant="ghost"
+          size="sm"
+          stretch="auto"
+          label={t("product_board.reset")}
+          onClick={() => onChange({ people: [], team: null })}
+        />
+      )}
+    </div>
+  );
+});
+
 type Props = {
   workspaceSlug: string;
-  /** The loaded items: they give the options of the type and the priority. */
+  /** The loaded items: they give the options of the product type and the priority. */
   items: TActivityItem[];
-  filters: TActivityFilters;
-  onChange: (changes: Partial<TActivityFilters>) => void;
+  /** The chosen team narrows the portfolios and the projects to choose from. */
+  team: string | null;
+  filters: TListFilters;
+  onChange: (changes: Partial<TListFilters>) => void;
   onReset: () => void;
   isChanged: boolean;
 };
 
 export const ActivityFilters = observer(function ActivityFilters(props: Props) {
-  const { workspaceSlug, items, filters, onChange, onReset, isChanged } = props;
+  const { workspaceSlug, items, team, filters, onChange, onReset, isChanged } = props;
   const { t } = useTranslation();
-  const { activeTeams } = useTeam();
+  const { portfolioMap, getTeamPortfolios } = useTeam();
+  const { joinedProjectIds, getProjectById } = useProject();
   const { typeMap } = useProductTypes(workspaceSlug);
 
   const collect = (key: (item: TActivityItem) => string, name: (item: TActivityItem) => string) =>
@@ -161,10 +247,6 @@ export const ActivityFilters = observer(function ActivityFilters(props: Props) {
       [...new Map(items.map((item) => [key(item), name(item)]))].map(([id, label]) => ({ id, name: label })),
       (option) => option.name.toLocaleLowerCase()
     );
-  const typeName = (item: TActivityItem) =>
-    item.kind === "product"
-      ? (typeMap[item.product_type_id]?.name ?? t("current_activity.kinds.product"))
-      : t(`current_activity.kinds.${item.kind}`);
   const priorityName = (item: TActivityItem) => {
     const key = priorityKeyOf(item);
     const [, value] = key.split(":");
@@ -180,30 +262,53 @@ export const ActivityFilters = observer(function ActivityFilters(props: Props) {
       ? PRIORITIES.indexOf(value as (typeof PRIORITIES)[number])
       : 100 + WORK_PRIORITIES.indexOf(value as (typeof WORK_PRIORITIES)[number]);
   };
+  const byName = (options: TOption[]) => sortBy(options, (option) => option.name.toLocaleLowerCase());
+  // with a team chosen, only its portfolios and the projects in them
+  const portfolios = byName(
+    (team
+      ? getTeamPortfolios(team, false)
+      : Object.values(portfolioMap).filter((portfolio) => !portfolio.archived_at)
+    ).map((portfolio) => ({ id: portfolio.id, name: portfolio.name }))
+  );
+  const projects = byName(
+    joinedProjectIds
+      .map((id) => getProjectById(id))
+      .filter((project) => !!project && (!team || portfolioMap[project.portfolio ?? ""]?.team === team))
+      .map((project) => ({ id: project!.id, name: project!.name }))
+  );
 
   const options: Record<TListKey, TOption[]> = {
-    type: collect(typeKeyOf, typeName),
+    kind: KINDS.map((id) => ({ id, name: t(`current_activity.kinds.${id}`) })),
+    type: collect(
+      (item) => item.product_type_id,
+      (item) => typeMap[item.product_type_id]?.name ?? ""
+    ).filter((option) => option.id && option.name),
+    portfolio: portfolios,
+    project: projects,
     status: STATE_GROUPS.map((id) => ({ id, name: t(`workspace_projects.state.${id}`) })),
     priority: sortBy(collect(priorityKeyOf, priorityName), (option) => priorityOrder(option.id)),
     deadline: DEADLINE_RANGES.map((id) => ({ id, name: t(`product_board.deadline_ranges.${id}`) })),
   };
   const labels: Record<TListKey, string> = {
-    type: t("current_activity.type"),
+    kind: t("current_activity.kind"),
+    type: t("current_activity.product_type"),
+    portfolio: t("current_activity.portfolio"),
+    project: t("current_activity.project"),
     status: t("common.state"),
     priority: t("current_activity.priority"),
     deadline: t("product.deadline"),
   };
 
-  const renderSelect = <K extends "team" | TListKey>(key: K, list: TOption[], value: string[], label: string) => (
+  const renderSelect = (key: TListKey) => (
     <Select<TOption>
       key={key}
       multiple
-      getValues={() => list}
-      value={list.filter((option) => value.includes(option.id))}
-      onChange={(ids) => onChange({ [key]: key === "team" ? (ids.at(-1) ?? null) : ids })}
+      getValues={() => options[key]}
+      value={options[key].filter((option) => filters[key].includes(option.id))}
+      onChange={(ids) => onChange({ [key]: ids })}
       getOptionValue={(option) => option.id}
       getOptionLabel={(option) => option.name}
-      placeholder={label}
+      placeholder={labels[key]}
       pinSelected={false}
     >
       <Select.Trigger<TOption> variant="pill-md">
@@ -213,7 +318,7 @@ export const ActivityFilters = observer(function ActivityFilters(props: Props) {
             data-selected={selected.length > 0}
             className={`truncate ${optionTextClass(selected.length > 0)}`}
           >
-            {label}
+            {labels[key]}
             {selected.length > 0 && `: ${selected.length === 1 ? selected[0].name : selected.length}`}
           </span>
         )}
@@ -221,21 +326,9 @@ export const ActivityFilters = observer(function ActivityFilters(props: Props) {
     </Select>
   );
 
-  const teams = activeTeams;
-
   return (
     <div className={cn(BOARD_FRAME_CLASS, "flex flex-wrap items-center gap-2")}>
-      <PeopleFilter workspaceSlug={workspaceSlug} value={filters.people} onChange={(people) => onChange({ people })} />
-      {/* one team at a time: it narrows the people, not the projects */}
-      {renderSelect(
-        "team",
-        teams.map((team) => ({ id: team.id, name: team.name })),
-        filters.team ? [filters.team] : [],
-        t("current_activity.team")
-      )}
-      {(["type", "status", "priority", "deadline"] as const).map((key) =>
-        renderSelect(key, options[key], filters[key], labels[key])
-      )}
+      {LIST_KEYS.map(renderSelect)}
       {/* the period moves to the next line as a whole */}
       <span className="flex shrink-0 items-center gap-1 whitespace-nowrap">
         <input
