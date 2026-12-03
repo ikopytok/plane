@@ -10,7 +10,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
-import { FormProvider, useForm } from "react-hook-form";
+import { Controller, FormProvider, useForm } from "react-hook-form";
 // editor
 import { ETabIndices, DEFAULT_WORK_ITEM_FORM_VALUES } from "@plane/constants";
 import type { EditorRefApi } from "@plane/editor";
@@ -45,6 +45,7 @@ import {
 } from "@/components/issues/issue-modal/components";
 import { defaultMeetingTime, isMeetingTimeValid } from "@/components/meetings/time";
 import { isProductComplete } from "@/components/products/helper";
+import { ProductTypeField } from "@/components/products/type-header";
 // hooks
 import { useIssueModal } from "@/hooks/context/use-issue-modal";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
@@ -459,6 +460,25 @@ export const IssueFormRoot = observer(function IssueFormRoot(props: IssueFormPro
               formState={formState}
               handleFormChange={handleFormChange}
             />
+            {/* a new product's type between its name and its description, with the link to its requirements */}
+            {isProduct && !data?.id && (
+              <div className="shrink-0 py-1">
+                <Controller
+                  control={control}
+                  name="product"
+                  render={({ field: { value, onChange } }) => (
+                    <ProductTypeField
+                      workspaceSlug={workspaceSlug?.toString()}
+                      value={value?.product_type_id}
+                      onChange={(product_type_id) => {
+                        onChange({ ...value, product_type_id });
+                        handleFormChange();
+                      }}
+                    />
+                  )}
+                />
+              </div>
+            )}
             {/* `-mr-1.5` lets the body reach the title's end edge: the scrollport's x-clip otherwise leaves it a few px short. */}
             <DialogBody tabIndex={0} render={<div className="vertical-scrollbar -mr-1.5 scrollbar-sm" />}>
               <IssueDescriptionEditor

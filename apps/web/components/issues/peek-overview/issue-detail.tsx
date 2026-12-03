@@ -32,8 +32,8 @@ import { IssueDetailMetaRow } from "../issue-detail/detail-meta-row";
 import { IssueParentDetail } from "../issue-detail/parent";
 import { IssueReaction } from "../issue-detail/reactions";
 import { IssueTitleInput } from "../title-input";
-import { kindOf, productTypeIdOf } from "@/components/products/kind-icon";
-import { ProductRequirementsLink } from "@/components/products/requirements-link";
+import { kindOf } from "@/components/products/kind-icon";
+import { ProductTypeHeader } from "@/components/products/type-header";
 // services init
 const workItemVersionService = new WorkItemVersionService();
 
@@ -77,7 +77,7 @@ export const PeekOverviewIssueDetails = observer(function PeekOverviewIssueDetai
   const issue = issueId ? getIssueById(issueId) : undefined;
 
   if (!issue || !issue.project_id) return <></>;
-  const requirementsTypeId = kindOf(issue.kind) === "product" ? productTypeIdOf(issue) : null;
+  const isProduct = kindOf(issue.kind) === "product";
 
   const issueDescription =
     issue.description_html !== undefined || issue.description_html !== null
@@ -120,9 +120,14 @@ export const PeekOverviewIssueDetails = observer(function PeekOverviewIssueDetai
         readOnlyClassName="text-h4-semibold"
       />
 
-      {/* a product's requirements right under its name, before the properties and the description */}
-      {requirementsTypeId && (
-        <ProductRequirementsLink workspaceSlug={workspaceSlug} productTypeId={requirementsTypeId} />
+      {/* a product's type right under its name, with the link to its requirements; then the description */}
+      {isProduct && issue.project_id && (
+        <ProductTypeHeader
+          workspaceSlug={workspaceSlug}
+          projectId={issue.project_id}
+          issueId={issueId}
+          disabled={disabled || isArchived}
+        />
       )}
 
       <IssueDetailMetaRow

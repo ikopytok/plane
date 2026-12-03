@@ -13,7 +13,7 @@ import type { TBoardProduct, TBoardState } from "@plane/types";
 import { ProductPriorityBadge } from "@/components/products/priority-badge";
 // local imports
 import { DEADLINE_BAR_TEXT, formatBoardDate, getDeadlineBarColor, groupBy, useDeadlineLabel } from "./board";
-import { shortText, useBoardFields, useFieldValue, useTimelineWidth } from "./board-fields";
+import { FieldsFlow, shortText, useBoardFields, useFieldValue, useTimelineWidth } from "./board-fields";
 import { BoardDaysLeft } from "./deadline-badge";
 import type { TGrouping, TScale } from "./board";
 import type { TSave } from "./fields";
@@ -122,22 +122,7 @@ export const BoardTimelineView = observer(function BoardTimelineView(props: Prop
       barText={(product) => product.name}
       renderPreview={(product) => <ProductPreview workspaceSlug={workspaceSlug} product={product} />}
       onMove={(product, edge, date) => void save(product, { [edge]: date })}
-      renderLabel={(product) => (
-        // the fields flow as words: each whole and as wide as its content, on the next line only when it does
-        // not fit; the name alone wraps, word by word, when it is wider than the left part
-        <span className="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          {fields.map((field) => {
-            // an empty field is left out with its room
-            const value = renderValue(field, product);
-            if (value === null) return null;
-            return (
-              <span key={field} data-field={field} className="flex max-w-full shrink-0 items-center">
-                {value}
-              </span>
-            );
-          })}
-        </span>
-      )}
+      renderLabel={(product) => <FieldsFlow fields={fields} render={(field) => renderValue(field, product)} />}
     />
   );
 });

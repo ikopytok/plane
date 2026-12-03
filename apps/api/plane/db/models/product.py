@@ -2,6 +2,9 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # See the LICENSE file for details.
 
+# Python imports
+from html import escape
+
 # Django imports
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
@@ -10,6 +13,14 @@ from django.db import models
 # Module imports
 from .base import BaseModel
 from .project import ProjectBaseModel
+
+
+EMPTY_REQUIREMENTS = ("", "<p></p>")
+
+
+def requirements_template(name):
+    """The requirements page a product type starts with: only its heading."""
+    return f"<h2>Требования к {escape(name.strip())}</h2><p></p>"
 
 
 class ProductType(BaseModel):
@@ -30,6 +41,9 @@ class ProductType(BaseModel):
 
     def save(self, *args, **kwargs):
         self.short_name = (self.short_name or "").strip() or self.name.strip()[:30]
+        # every type has a page of requirements from the start, if only its heading
+        if self._state.adding and (self.requirements_html or "").strip() in EMPTY_REQUIREMENTS:
+            self.requirements_html = requirements_template(self.name)
         super().save(*args, **kwargs)
 
     class Meta:

@@ -65,7 +65,7 @@
     }
   },
   "product": {
-    "kind": "Вид записи",
+    "kind": "Тип элемента",
     "kinds": {
       "task": "Задача",
       "product": "Продукт",
@@ -133,7 +133,7 @@
       "completed": "Завершено"
     },
     "history": {
-      "kind": "Вид записи",
+      "kind": "Тип элемента",
       "product_type": "Тип продукта",
       "product_owner": "Ответственный",
       "product_priority": "Приоритет",

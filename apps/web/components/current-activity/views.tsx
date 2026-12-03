@@ -20,6 +20,7 @@ import {
 } from "@/components/product-board/board";
 import type { TScale } from "@/components/product-board/board";
 import {
+  FieldsFlow,
   reorder,
   shortText,
   useBoardFields,
@@ -119,17 +120,7 @@ export const ActivityTimelineView = observer(function ActivityTimelineView(props
       })}
       barText={(item) => item.name}
       renderLabel={(item) => (
-        <span className="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          {fields.map((field) => {
-            const value = renderValue(field, original.get(item.id) ?? item);
-            if (value === null) return null;
-            return (
-              <span key={field} data-field={field} className="flex max-w-full shrink-0 items-center">
-                {value}
-              </span>
-            );
-          })}
-        </span>
+        <FieldsFlow fields={fields} render={(field) => renderValue(field, original.get(item.id) ?? item)} />
       )}
     />
   );

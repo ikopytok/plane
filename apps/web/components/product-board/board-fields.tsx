@@ -278,23 +278,51 @@ export const useFieldValue = ({
     const link = href(product);
     switch (field) {
       case "name": {
-        const nameButton = (
+        // whole, the name is plain text in the line of the fields: a button cannot break between lines
+        const nameButton = isWhole ? (
+          <span
+            // oxlint-disable-next-line jsx_a11y/prefer-tag-over-role -- a button cannot break between lines
+            role="button"
+            tabIndex={0}
+            data-name
+            onClick={() => onOpen(product)}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter" && event.key !== " ") return;
+              event.preventDefault();
+              onOpen(product);
+            }}
+            className="inline cursor-pointer text-body-xs-medium wrap-break-word text-primary hover:underline focus-visible:underline focus-visible:outline-none"
+          >
+            {product.name}
+          </span>
+        ) : (
           <button
             type="button"
             onClick={() => onOpen(product)}
-            title={isWhole ? undefined : product.name}
-            className={cn(
-              "max-w-full text-left text-body-xs-medium text-primary hover:underline",
-              isWhole ? "wrap-break-word whitespace-normal" : "truncate"
-            )}
+            title={product.name}
+            className="max-w-full truncate text-left text-body-xs-medium text-primary hover:underline"
           >
-            {isWhole ? product.name : formatName(product.name)}
+            {formatName(product.name)}
           </button>
         );
         if (!isActivity) return nameButton;
         // the kind first, and a product on the tint of its type, as in the layouts of a project
         const item = product as TActivityItem;
         const productType = item.kind === "product" ? names.typeOf(product) : undefined;
+        if (isWhole)
+          // the tint follows the text from line to line
+          return (
+            <span
+              data-kind={item.kind}
+              className={cn("inline box-decoration-clone", productType && "rounded-sm border px-1")}
+              style={productType ? productTint(getTypeColor(productType)) : undefined}
+            >
+              <span className="me-1.5 inline-flex align-middle">
+                <WorkItemKindIcon kind={item.kind} productTypeId={product.product_type_id} />
+              </span>
+              {nameButton}
+            </span>
+          );
         return (
           <span
             data-kind={item.kind}
@@ -445,3 +473,30 @@ export const useFieldSortValue = (workspaceSlug: string) => {
     }
   };
 };
+
+type TFlowProps = { fields: TBoardField[]; render: (field: TBoardField) => ReactNode };
+
+/**
+ * The fields of a timeline row as one run of text: each field stays whole, the name flows on from the field
+ * before it and wraps word by word, its next lines starting at the left edge; the fields after it follow its
+ * last word. An empty field is left out with its room.
+ */
+export function FieldsFlow({ fields, render }: TFlowProps) {
+  return (
+    <span className="block w-full min-w-0 leading-6">
+      {fields.map((field) => {
+        const value = render(field);
+        if (value === null) return null;
+        return (
+          <span
+            key={field}
+            data-field={field}
+            className={field === "name" ? "me-2 inline wrap-break-word" : "me-2 inline-flex max-w-full align-middle"}
+          >
+            {value}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
