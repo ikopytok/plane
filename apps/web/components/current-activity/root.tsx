@@ -21,14 +21,15 @@ import { BoardFieldsButton } from "@/components/product-board/board-fields-dialo
 import { OptionSwitch } from "@/components/product-board/root";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
+import { useProject } from "@/hooks/store/use-project";
 import { useTeam } from "@/hooks/store/use-team";
 import { useUser } from "@/hooks/store/user";
 // services
 import { CurrentActivityService } from "@/services/current-activity.service";
 // local imports
-import { ActivityFilters } from "./filters";
-import { defaultFilters, localToday, matchesActivity, peopleToLoad } from "./helper";
-import type { TActivityFilters } from "./helper";
+import { ActivityFilters, PeopleTeamFilters } from "./filters";
+import { defaultListFilters, defaultPeopleFilters, localToday, matchesActivity, peopleToLoad } from "./helper";
+import type { TListFilters, TPeopleFilters } from "./helper";
 import { ActivityKanbanView, ActivityTableView, ActivityTimelineView, usePersonGroups } from "./views";
 
 const service = new CurrentActivityService();
@@ -44,26 +45,44 @@ type Props = { workspaceSlug: string };
 export const CurrentActivityRoot = observer(function CurrentActivityRoot({ workspaceSlug }: Props) {
   const { t } = useTranslation();
   const { data: user } = useUser();
-  const { getTeamMembers, fetchTeamMembers } = useTeam();
+  const { getTeamMembers, fetchTeamMembers, portfolioMap } = useTeam();
+  const { getProjectById } = useProject();
   const { peekIssue, setPeekIssue } = useIssueDetail();
   // states
   const [view, setView] = useState<TView>("table");
   const [scale, setScale] = useState<TScale>("week");
-  const [filters, setFilters] = useState<TActivityFilters>(() => defaultFilters(user?.id));
+  // whose items, and the filters of the block under the views: each block resets on its own
+  const [whose, setWhose] = useState<TPeopleFilters>(() => defaultPeopleFilters(user?.id));
+  const [filters, setFilters] = useState<TListFilters>(defaultListFilters);
   // derived values
-  const initial = useMemo(() => defaultFilters(user?.id), [user?.id]);
-  const teamMembers = filters.team ? (getTeamMembers(filters.team)?.map((member) => member.member) ?? null) : null;
-  const isTeamLoading = !!filters.team && teamMembers === null;
-  const people = peopleToLoad(filters.people, filters.team ? (teamMembers ?? []) : null);
+  const initial = useMemo(defaultListFilters, []);
+  const teamMembers = whose.team ? (getTeamMembers(whose.team)?.map((member) => member.member) ?? null) : null;
+  const isTeamLoading = !!whose.team && teamMembers === null;
+  const people = peopleToLoad(whose.people, whose.team ? (teamMembers ?? []) : null);
 
-  // the reader may be known only after the first draw
+  // the reader may be known only after the first draw; a reset of the block later keeps it empty
+  const isReaderSet = useRef(!!user?.id);
   useEffect(() => {
-    if (user?.id) setFilters((current) => (current.people.length || current.team ? current : defaultFilters(user.id)));
+    if (!user?.id || isReaderSet.current) return;
+    isReaderSet.current = true;
+    setWhose((current) => (current.people.length || current.team ? current : defaultPeopleFilters(user.id)));
   }, [user?.id]);
 
   useEffect(() => {
-    if (filters.team) void fetchTeamMembers(workspaceSlug, filters.team);
-  }, [fetchTeamMembers, filters.team, workspaceSlug]);
+    if (whose.team) void fetchTeamMembers(workspaceSlug, whose.team);
+  }, [fetchTeamMembers, whose.team, workspaceSlug]);
+
+  // a portfolio or a project outside a newly chosen team is let go
+  const changeWhose = (changes: Partial<TPeopleFilters>) => {
+    setWhose((current) => ({ ...current, ...changes }));
+    const team = changes.team;
+    if (!team) return;
+    setFilters((current) => ({
+      ...current,
+      portfolio: current.portfolio.filter((id) => portfolioMap[id]?.team === team),
+      project: current.project.filter((id) => portfolioMap[getProjectById(id)?.portfolio ?? ""]?.team === team),
+    }));
+  };
 
   const { data, error, mutate } = useSWR(
     isTeamLoading || !people.length
@@ -106,6 +125,7 @@ export const CurrentActivityRoot = observer(function CurrentActivityRoot({ works
           onChange={setView}
         />
         <BoardFieldsButton workspaceSlug={workspaceSlug} view={view} scope="activity" />
+        <PeopleTeamFilters workspaceSlug={workspaceSlug} filters={whose} onChange={changeWhose} />
         {view === "timeline" && (
           <OptionSwitch
             label={t("product_board.scale")}
@@ -122,6 +142,7 @@ export const CurrentActivityRoot = observer(function CurrentActivityRoot({ works
       <ActivityFilters
         workspaceSlug={workspaceSlug}
         items={loaded ?? []}
+        team={whose.team}
         filters={filters}
         onChange={(changes) => setFilters((current) => ({ ...current, ...changes }))}
         onReset={() => setFilters(initial)}

@@ -263,6 +263,18 @@
     },
     "type": "Type",
     "no_responsible": "Nobody responsible",
-    "priority": "Priority"
+    "priority": "Priority",
+    "whose": "Whose work items",
+    "reset_team": "Reset only the team",
+    "kind": "Work item type",
+    "product_type": "Product type",
+    "portfolio": "Portfolio",
+    "project": "Project"
+  },
+  "workspace_members": {
+    "edit_name": "Edit name",
+    "edit_name_title": "Edit member's name",
+    "name_updated": "The member's name has been updated.",
+    "name_required": "This field is required."
   }
 }

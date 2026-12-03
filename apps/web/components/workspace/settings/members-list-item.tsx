@@ -14,6 +14,7 @@ import type { IWorkspaceMember } from "@plane/types";
 import { DataTable } from "@/components/common/data-table";
 import { MembersLayoutLoader } from "@/components/ui/loader/layouts/members-layout-loader";
 import { ConfirmWorkspaceMemberRemove } from "@/components/workspace/confirm-workspace-member-remove";
+import { EditMemberNameDialog } from "@/components/workspace/settings/edit-member-name-dialog";
 import type { RowData } from "@/components/workspace/settings/member-columns";
 // hooks
 import { useMember } from "@/hooks/store/use-member";
@@ -29,7 +30,8 @@ type Props = {
 
 export const WorkspaceMembersListItem = observer(function WorkspaceMembersListItem(props: Props) {
   const { memberDetails } = props;
-  const { columns, workspaceSlug, removeMemberModal, setRemoveMemberModal } = useMemberColumns();
+  const { columns, workspaceSlug, removeMemberModal, setRemoveMemberModal, editNameMember, setEditNameMember } =
+    useMemberColumns();
   // router
   const router = useAppRouter();
   // store hooks
@@ -105,6 +107,11 @@ export const WorkspaceMembersListItem = observer(function WorkspaceMembersListIt
           onSubmit={() => handleRemove(removeMemberModal.member.id)}
         />
       )}
+      <EditMemberNameDialog
+        workspaceSlug={workspaceSlug?.toString() ?? ""}
+        member={editNameMember?.member ?? null}
+        onClose={() => setEditNameMember(null)}
+      />
       <DataTable<RowData>
         columns={columns ?? []}
         data={

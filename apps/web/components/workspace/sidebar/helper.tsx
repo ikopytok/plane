@@ -5,7 +5,6 @@
  */
 
 import {
-  ActivityOutline,
   AnalyticsOutline,
   ArchiveOutline,
   CyclesOutline,
@@ -40,7 +39,8 @@ export const getSidebarNavigationItemIcon = (key: string, className: string = ""
     case "archives":
       return <ArchiveOutline className={cn("size-4 flex-shrink-0", className)} />;
     case "current_activity":
-      return <ActivityOutline className={cn("size-4 flex-shrink-0", className)} />;
+      // the same icon as "Your work"
+      return <YourWorkOutline className={cn("size-4 flex-shrink-0", className)} />;
     case "stickies":
       return <MultipleStickyOutline className={cn("size-4 flex-shrink-0", className)} />;
   }

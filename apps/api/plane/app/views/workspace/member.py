@@ -24,6 +24,7 @@ from plane.app.serializers import (
 from plane.app.views.base import BaseAPIView
 from plane.db.models import Project, ProjectMember, WorkspaceMember, DraftIssue
 from plane.utils.cache import invalidate_cache
+from plane.utils.url import contains_url
 from plane.utils.team_access import TeamAccessError, leave_all_teams, reconcile_user_teams
 
 from .. import BaseViewSet
@@ -43,6 +44,9 @@ def is_sole_admin_of_any_project(slug, user_id):
         .exists()
     )
 
+
+# What a workspace admin may change of a member's account.
+MEMBER_NAME_FIELDS = ("first_name", "last_name", "display_name")
 
 # Guests only get id/member/role; the web app also reads is_active (suspended state) and created_at (join date).
 NON_GUEST_FIELDS = ("id", "member", "role", "is_active", "created_at")
@@ -143,6 +147,43 @@ class WorkSpaceMemberViewSet(BaseViewSet):
         except TeamAccessError as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
+        return Response(WorkSpaceMemberSerializer(workspace_member).data, status=status.HTTP_200_OK)
+
+    @allow_permission(allowed_roles=[ROLE.ADMIN], level="WORKSPACE")
+    def update_name(self, request, slug, pk):
+        """A workspace admin renames any member, other admins and themselves included; nothing else of the user."""
+        workspace_member = (
+            WorkspaceMember.objects.select_related("member", "member__avatar_asset")
+            .filter(pk=pk, workspace__slug=slug, member__is_bot=False, is_active=True)
+            .first()
+        )
+        if workspace_member is None:
+            return Response({"error": "Member not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        data = request.data
+        if not isinstance(data, dict) or not data or not set(data) <= set(MEMBER_NAME_FIELDS):
+            return Response(
+                {"error": "Only the first name, the last name and the display name can be updated"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        errors, names = {}, {}
+        for field, value in data.items():
+            value = value.strip() if isinstance(value, str) else None
+            if value is None or len(value) > 255:
+                errors[field] = "Enter a valid name."
+            elif not value and field != "last_name":
+                errors[field] = "This field may not be blank."
+            elif contains_url(value):
+                errors[field] = "A name cannot contain a URL."
+            else:
+                names[field] = value
+        if errors:
+            return Response(errors, status=status.HTTP_400_BAD_REQUEST)
+
+        user = workspace_member.member
+        for field, value in names.items():
+            setattr(user, field, value)
+        user.save(update_fields=[*names, "updated_at"])
         return Response(WorkSpaceMemberSerializer(workspace_member).data, status=status.HTTP_200_OK)
 
     @allow_permission(allowed_roles=[ROLE.ADMIN], level="WORKSPACE")

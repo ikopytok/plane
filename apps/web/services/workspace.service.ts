@@ -26,6 +26,7 @@ import type {
   IWorkspaceSidebarNavigationItem,
   IWorkspaceSidebarNavigation,
   IWorkspaceUserPropertiesResponse,
+  TMemberName,
 } from "@plane/types";
 // services
 import { APIService } from "@/services/api.service";
@@ -135,6 +136,19 @@ export class WorkspaceService extends APIService {
 
   async fetchWorkspaceMembers(workspaceSlug: string): Promise<IWorkspaceMember[]> {
     return this.get(`/api/workspaces/${workspaceSlug}/members/`)
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
+  /** A workspace admin renames a member; nothing else of the account changes. */
+  async updateWorkspaceMemberName(
+    workspaceSlug: string,
+    memberId: string,
+    data: TMemberName
+  ): Promise<IWorkspaceMember> {
+    return this.patch(`/api/workspaces/${workspaceSlug}/members/${memberId}/name/`, data)
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;

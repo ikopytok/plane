@@ -21,14 +21,14 @@ type TFieldProps = {
   disabled?: boolean;
 };
 
-/** The type of a product with the link to its requirements under it, once a type is chosen. */
+/** The type of a product with the link to its requirements on its right, once a type is chosen. */
 export const ProductTypeField = observer(function ProductTypeField(props: TFieldProps) {
   const { workspaceSlug, value, onChange, disabled } = props;
   const { typeMap } = useProductTypes(workspaceSlug);
   const type = value ? typeMap[value] : undefined;
 
   return (
-    <div data-product-type-field className="flex flex-col items-start gap-1.5">
+    <div data-product-type-field className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
       <div className="flex items-center gap-1.5">
         {type && <ProductTypeIcon type={type} size={16} useTypeColor />}
         <ProductTypeSelect

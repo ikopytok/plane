@@ -9,7 +9,12 @@ import { action, computed, makeObservable, observable, runInAction } from "mobx"
 import { computedFn } from "mobx-utils";
 // types
 import type { EUserPermissions } from "@plane/constants";
-import type { IWorkspaceBulkInviteFormData, IWorkspaceMember, IWorkspaceMemberInvitation } from "@plane/types";
+import type {
+  IWorkspaceBulkInviteFormData,
+  IWorkspaceMember,
+  IWorkspaceMemberInvitation,
+  TMemberName,
+} from "@plane/types";
 // services
 import { WorkspaceService } from "@/services/workspace.service";
 // types
@@ -51,6 +56,7 @@ export interface IWorkspaceMemberStore {
   // crud actions
   updateMember: (workspaceSlug: string, userId: string, data: { role: EUserPermissions }) => Promise<void>;
   removeMemberFromWorkspace: (workspaceSlug: string, userId: string) => Promise<void>;
+  updateMemberName: (workspaceSlug: string, userId: string, data: TMemberName) => Promise<void>;
   // invite actions
   inviteMembersToWorkspace: (workspaceSlug: string, data: IWorkspaceBulkInviteFormData) => Promise<void>;
   updateMemberInvitation: (
@@ -90,6 +96,7 @@ export class WorkspaceMemberStore implements IWorkspaceMemberStore {
       fetchWorkspaceMembers: action,
       updateMember: action,
       removeMemberFromWorkspace: action,
+      updateMemberName: action,
       fetchWorkspaceMemberInvitations: action,
       updateMemberInvitation: action,
       deleteMemberInvitation: action,
@@ -271,6 +278,23 @@ export class WorkspaceMemberStore implements IWorkspaceMemberStore {
       });
       throw error;
     }
+  };
+
+  /**
+   * @description a workspace admin renames a member, everywhere the member's name shows
+   * @param workspaceSlug
+   * @param userId
+   * @param data
+   */
+  updateMemberName = async (workspaceSlug: string, userId: string, data: TMemberName) => {
+    const memberDetails = this.getWorkspaceMemberDetails(userId);
+    if (!memberDetails) throw new Error("Member not found");
+    await this.workspaceService.updateWorkspaceMemberName(workspaceSlug, memberDetails.id, data);
+    // a new object, so the member details built from it are built again
+    runInAction(() => {
+      set(this.memberRoot.memberMap, [userId], { ...this.memberRoot.memberMap[userId], ...data });
+    });
+    if (userId === this.userStore.data?.id) await this.userStore.fetchCurrentUser();
   };
 
   /**
