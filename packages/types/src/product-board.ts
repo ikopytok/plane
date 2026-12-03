@@ -7,6 +7,7 @@
 import type { TMeetingListItem } from "./meeting";
 import type { TProductIndicator, TProductPriority } from "./product";
 import type { TStateGroups } from "./state";
+import type { TIssuePriorities } from "./issues";
 
 /** Views of the product board. */
 export type TBoardView = "timeline" | "table" | "kanban";
@@ -69,6 +70,15 @@ export type TBoardProduct = {
   status_comment: string | null;
   status_comment_by: string | null;
   status_comment_at: string | null;
+};
+
+/** A work item on the "Current activity" page: a row of the board's shape for any kind. */
+export type TActivityItem = TBoardProduct & {
+  kind: "task" | "meeting" | "product";
+  /** The owner of a product, the people assigned to a task or a meeting. */
+  responsible_ids: string[];
+  /** The priority of a task or a meeting; a product has its own one in `priority`. */
+  work_priority: TIssuePriorities | null;
 };
 
 export type TBoardChanges = Partial<

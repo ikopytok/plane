@@ -381,6 +381,9 @@ class WorkspaceUserProperties(BaseModel):
     product_board_fields = models.JSONField(default=dict, blank=True)
     # Width in pixels of the left part of the product board timeline, as its reader dragged it; empty is the default.
     product_board_timeline_width = models.PositiveIntegerField(null=True, blank=True)
+    # The same for the "Current activity" page, kept apart from the product board.
+    activity_fields = models.JSONField(default=dict, blank=True)
+    activity_timeline_width = models.PositiveIntegerField(null=True, blank=True)
 
     class Meta:
         unique_together = ["workspace", "user", "deleted_at"]
@@ -477,6 +480,8 @@ class WorkspaceUserPreference(BaseModel):
         # the home item and the whole workspace section of the sidebar; both are shown until turned off
         HOME = "home", "Home"
         WORKSPACE_SECTION = "workspace_section", "Workspace section"
+        # the "Current activity" page, shown until turned off, right under the home item at first
+        CURRENT_ACTIVITY = "current_activity", "Current activity"
 
     workspace = models.ForeignKey(
         "db.Workspace",

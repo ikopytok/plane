@@ -223,6 +223,9 @@ export interface IWorkspaceUserPropertiesResponse extends IIssueFiltersResponse 
   product_board_fields?: Partial<Record<TBoardView, TBoardField[]>>;
   /** Width in pixels of the left part of the product board timeline; empty is the default. */
   product_board_timeline_width?: number | null;
+  /** The same for the "Current activity" page, kept apart from the product board. */
+  activity_fields?: Partial<Record<TBoardView, TBoardField[]>>;
+  activity_timeline_width?: number | null;
   // Note: show_limited_projects is derived from navigation_project_limit (0 = false, >0 = true)
 }
 

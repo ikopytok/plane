@@ -38,7 +38,7 @@ type THeaderProps = {
 };
 
 /** A column title dragged onto another one lands at its nearer edge; a click still sorts. */
-function DraggableHeader({ field, onMove, children }: THeaderProps) {
+export function DraggableHeader({ field, onMove, children }: THeaderProps) {
   const ref = useRef<HTMLDivElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [edge, setEdge] = useState<TEdge | null>(null);

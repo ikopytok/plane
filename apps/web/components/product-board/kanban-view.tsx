@@ -38,7 +38,7 @@ type Props = {
 };
 
 /** The first cards of a column; hundreds at once take seconds to draw. */
-function CardList({
+export function CardList({
   products,
   render,
 }: {
@@ -73,7 +73,7 @@ type TCardProps = {
 };
 
 /** The fields the reader chose, in their order; the card grows with them. The name opens the panel. */
-function Card(props: TCardProps) {
+export function Card(props: TCardProps) {
   const { product, fields, renderValue, onOpen } = props;
   const ref = useRef<HTMLDivElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);

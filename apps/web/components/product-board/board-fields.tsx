@@ -12,12 +12,15 @@ import { LinkOutline } from "@makeplane/propel/icons";
 import { setToast } from "@plane/blocks/toast";
 import { useTranslation } from "@plane/i18n";
 import { cn } from "@plane/utils";
-import type { TBoardField, TBoardProduct, TBoardState, TBoardView } from "@plane/types";
+import { PriorityIcon } from "@plane/blocks/icons";
+import type { TActivityItem, TBoardField, TBoardProduct, TBoardState, TBoardView } from "@plane/types";
 // components
 import { ProductIndicatorBadge } from "@/components/products/indicator-badge";
 import { PRIORITIES, ProductPriorityBadge } from "@/components/products/priority-badge";
-import { ProductTypeBadge } from "@/components/products/type-badge";
+import { WorkItemKindIcon } from "@/components/products/kind-icon";
+import { ProductTypeBadge, getTypeColor, productTint } from "@/components/products/type-badge";
 // hooks
+import { useMember } from "@/hooks/store/use-member";
 import { useWorkspace } from "@/hooks/store/use-workspace";
 // local imports
 import { INDICATORS, STATE_GROUPS } from "./board";
@@ -69,6 +72,24 @@ export const DEFAULT_BOARD_FIELDS: Record<TBoardView, TBoardField[]> = {
   kanban: ["name", "type", "priority", "portfolio", "project", "state", "days_left"],
 };
 
+/**
+ * Whose settings the shared parts of the board read and write: the product board's or the "Current activity"
+ * page's. The product board passes nothing and keeps its own.
+ */
+export type TFieldsScope = "products" | "activity";
+
+/** The fields of the "Current activity" page until its reader changes them. */
+export const DEFAULT_ACTIVITY_FIELDS: Record<TBoardView, TBoardField[]> = {
+  timeline: ["name", "type", "owner", "project"],
+  table: ["name", "type", "owner", "project", "team", "start_date", "target_date", "state", "days_left"],
+  kanban: ["name", "type", "owner", "project", "days_left"],
+};
+
+const SETTINGS = {
+  products: { fields: "product_board_fields", width: "product_board_timeline_width", defaults: DEFAULT_BOARD_FIELDS },
+  activity: { fields: "activity_fields", width: "activity_timeline_width", defaults: DEFAULT_ACTIVITY_FIELDS },
+} as const;
+
 const NAME_LIMIT = 25;
 
 /** The name as the board shows it: at most 25 characters, longer ones cut to 22 and three dots. */
@@ -109,58 +130,60 @@ export const reorder = (
 };
 
 /** Fields of a view as its reader set them, and the way to change them. Must be used in an observer. */
-export const useBoardFields = (workspaceSlug: string, view: TBoardView) => {
+export const useBoardFields = (workspaceSlug: string, view: TBoardView, scope: TFieldsScope = "products") => {
   const { t } = useTranslation();
   const { getProjectNavigationPreferences, updateProjectNavigationPreferences } = useWorkspace();
-  const stored = getProjectNavigationPreferences(workspaceSlug)?.product_board_fields;
+  const settings = SETTINGS[scope];
+  const stored = getProjectNavigationPreferences(workspaceSlug)?.[settings.fields];
   const saved = cleanFields(stored?.[view]);
   // the name is always there, even in a setting saved by mistake without it
   const fields = saved?.length
     ? saved.includes("name")
       ? saved
       : ["name" as const, ...saved]
-    : DEFAULT_BOARD_FIELDS[view];
+    : settings.defaults[view];
 
   const save = useCallback(
     async (next: TBoardField[]) => {
       try {
         await updateProjectNavigationPreferences(workspaceSlug, {
-          product_board_fields: { ...cleanStored(stored), [view]: next },
+          [settings.fields]: { ...cleanStored(stored), [view]: next },
         });
       } catch {
         setToast({ type: "error", title: t("toast.error"), message: t("something_went_wrong_please_try_again") });
       }
     },
-    [stored, t, updateProjectNavigationPreferences, view, workspaceSlug]
+    [settings.fields, stored, t, updateProjectNavigationPreferences, view, workspaceSlug]
   );
 
   return { fields, save };
 };
 
 /** Width of the left part of the timeline as its reader dragged it, and the way to keep it. Must be used in an observer. */
-export const useTimelineWidth = (workspaceSlug: string) => {
+export const useTimelineWidth = (workspaceSlug: string, scope: TFieldsScope = "products") => {
   const { t } = useTranslation();
   const { getProjectNavigationPreferences, updateProjectNavigationPreferences } = useWorkspace();
-  const width = getProjectNavigationPreferences(workspaceSlug)?.product_board_timeline_width ?? undefined;
+  const key = SETTINGS[scope].width;
+  const width = getProjectNavigationPreferences(workspaceSlug)?.[key] ?? undefined;
 
   const save = useCallback(
     async (next: number) => {
       try {
-        await updateProjectNavigationPreferences(workspaceSlug, { product_board_timeline_width: Math.round(next) });
+        await updateProjectNavigationPreferences(workspaceSlug, { [key]: Math.round(next) });
       } catch {
         setToast({ type: "error", title: t("toast.error"), message: t("something_went_wrong_please_try_again") });
       }
     },
-    [t, updateProjectNavigationPreferences, workspaceSlug]
+    [key, t, updateProjectNavigationPreferences, workspaceSlug]
   );
 
   return { width, save };
 };
 
 /** Names of the fields in the settings and as table headers. */
-export const useFieldLabels = (): Record<TBoardField, string> => {
+export const useFieldLabels = (scope: TFieldsScope = "products"): Record<TBoardField, string> => {
   const { t } = useTranslation();
-  return {
+  const labels: Record<TBoardField, string> = {
     name: t("product.kinds.product"),
     identifier: t("product_board.fields.labels.identifier"),
     team: t("product_board.team"),
@@ -179,6 +202,12 @@ export const useFieldLabels = (): Record<TBoardField, string> => {
     indicator: t("product.indicator"),
     days_left: t("product_board.fields.labels.days_left"),
   };
+  // the page lists every kind of work item: the type is the kind, or the type of a product
+  if (scope === "activity") {
+    labels.name = t("product_board.card.name");
+    labels.type = t("current_activity.type");
+  }
+  return labels;
 };
 
 type TValueProps = {
@@ -199,6 +228,8 @@ type TValueProps = {
    * and are not cut.
    */
   isWhole?: boolean;
+  /** The "Current activity" page: work items of every kind, with their icons and the tint of products. */
+  scope?: TFieldsScope;
 };
 
 const EMPTY = "—";
@@ -214,9 +245,12 @@ export const useFieldValue = ({
   formatComment,
   hideEmpty = false,
   isWhole = false,
+  scope = "products",
 }: TValueProps) => {
+  const isActivity = scope === "activity";
   const { t, currentLocale } = useTranslation();
   const names = useBoardNames(workspaceSlug);
+  const { getUserDetails } = useMember();
   const href = (product: TBoardProduct) =>
     product.project_identifier && product.sequence_id !== null
       ? `/${workspaceSlug}/browse/${product.project_identifier}-${product.sequence_id}/`
@@ -243,8 +277,8 @@ export const useFieldValue = ({
   return (field: TBoardField, product: TBoardProduct): ReactNode => {
     const link = href(product);
     switch (field) {
-      case "name":
-        return (
+      case "name": {
+        const nameButton = (
           <button
             type="button"
             onClick={() => onOpen(product)}
@@ -257,6 +291,21 @@ export const useFieldValue = ({
             {isWhole ? product.name : formatName(product.name)}
           </button>
         );
+        if (!isActivity) return nameButton;
+        // the kind first, and a product on the tint of its type, as in the layouts of a project
+        const item = product as TActivityItem;
+        const productType = item.kind === "product" ? names.typeOf(product) : undefined;
+        return (
+          <span
+            data-kind={item.kind}
+            className={cn("flex max-w-full min-w-0 items-center gap-1.5", productType && "rounded-sm border px-1")}
+            style={productType ? productTint(getTypeColor(productType)) : undefined}
+          >
+            <WorkItemKindIcon kind={item.kind} productTypeId={product.product_type_id} />
+            {nameButton}
+          </span>
+        );
+      }
       case "identifier": {
         const identifier = link ? `${product.project_identifier}-${product.sequence_id}` : null;
         return identifier && link ? (
@@ -287,11 +336,31 @@ export const useFieldValue = ({
       case "project":
         return text(product.is_limited ? t("product_board.closed_project") : names.project(product));
       case "type": {
+        if (isActivity && (product as TActivityItem).kind !== "product") {
+          const { kind } = product as TActivityItem;
+          return (
+            <span className="flex items-center gap-1 text-caption-md-regular whitespace-nowrap text-secondary">
+              <WorkItemKindIcon kind={kind} />
+              {t(`current_activity.kinds.${kind}`)}
+            </span>
+          );
+        }
         const type = names.typeOf(product);
         if (!type && hideEmpty) return null;
         return <ProductTypeBadge type={type} useShortName />;
       }
       case "owner":
+        if (isActivity) {
+          const people = (product as TActivityItem).responsible_ids
+            .map((id) => {
+              // full names, as the people filter of the page lists them
+              const user = getUserDetails(id);
+              return [user?.first_name, user?.last_name].filter(Boolean).join(" ").trim() || user?.display_name;
+            })
+            .filter(Boolean)
+            .join(", ");
+          return text(people || null);
+        }
         return text(names.owner(product));
       case "start_date":
       case "target_date":
@@ -324,6 +393,11 @@ export const useFieldValue = ({
           text(product.manual_progress === null ? null : `${product.manual_progress}%`)
         );
       case "priority":
+        if (isActivity && (product as TActivityItem).kind !== "product") {
+          const priority = (product as TActivityItem).work_priority ?? "none";
+          if (hideEmpty && priority === "none") return null;
+          return <PriorityIcon priority={priority} />;
+        }
         return <ProductPriorityBadge priority={product.priority} />;
       case "indicator":
         return <ProductIndicatorBadge indicator={product.indicator} />;
