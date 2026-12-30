@@ -89,6 +89,8 @@ from .meeting import MeetingDetail, MeetingParticipant
 
 from .product import ProductDetail, ProductPriority, ProductType
 
+from .contact import Contact, ContactSpecialization, ContactSpecializationLink
+
 from .work_item_template import (
     TemplateApplication,
     TemplateApplicationItem,

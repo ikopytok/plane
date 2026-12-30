@@ -24,6 +24,7 @@ from .meeting import urlpatterns as meeting_urls
 from .product import urlpatterns as product_urls
 from .product_board import urlpatterns as product_board_urls
 from .work_item_template import urlpatterns as work_item_template_urls
+from .contact import urlpatterns as contact_urls
 from .current_activity import urlpatterns as current_activity_urls
 from .team import urlpatterns as team_urls
 from .timezone import urlpatterns as timezone_urls
@@ -52,6 +53,7 @@ urlpatterns = [
     *product_urls,
     *product_board_urls,
     *work_item_template_urls,
+    *contact_urls,
     *current_activity_urls,
     *team_urls,
     *timezone_urls,

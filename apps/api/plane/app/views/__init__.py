@@ -241,6 +241,15 @@ from .user.base import AccountEndpoint, ProfileEndpoint, UserSessionEndpoint
 from .timezone.base import TimezoneEndpoint
 
 from .meeting.base import MeetingTaskEndpoint, ProjectMeetingListEndpoint
+from .contact.base import (
+    ContactDetailEndpoint,
+    ContactListEndpoint,
+    ContactOrganizationListEndpoint,
+    ContactSearchEndpoint,
+    ContactSpecializationDetailEndpoint,
+    ContactSpecializationListEndpoint,
+)
+
 from .work_item_template.base import (
     ApplyWorkItemTemplateEndpoint,
     ProductTemplateTaskListEndpoint,
