@@ -11,7 +11,6 @@ import Link from "next/link";
 import { useTranslation } from "@plane/i18n";
 import { cn } from "@plane/utils";
 import { TopNavPowerK } from "@/components/navigation";
-import { HelpMenuRoot } from "@/components/workspace/sidebar/help-section/root";
 import { UserMenuRoot } from "@/components/workspace/sidebar/user-menu-root";
 import { WorkspaceMenuRoot } from "@/components/workspace/sidebar/workspace-menu-root";
 import { useAppRailPreferences } from "@/hooks/use-navigation-preferences";
@@ -89,7 +88,6 @@ export const TopNavigationRoot = observer(function TopNavigationRoot() {
             </span>
           </IconButton>
         </Tooltip>
-        <HelpMenuRoot />
         <UserMenuRoot />
       </div>
     </div>
