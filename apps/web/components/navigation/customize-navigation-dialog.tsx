@@ -10,7 +10,11 @@ import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import { CloseOutline, DragDropOutline } from "@makeplane/propel/icons";
 // plane imports
-import { WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS_LINKS, EUserPermissionsLevel } from "@plane/constants";
+import {
+  WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS_LINKS,
+  WORKSPACE_SIDEBAR_STATIC_NAVIGATION_ITEMS,
+  EUserPermissionsLevel,
+} from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import { cn } from "@plane/utils";
 import { Checkbox } from "@makeplane/propel/components/checkbox";
@@ -69,6 +73,7 @@ const PERSONAL_ITEMS: Array<{ key: TPersonalNavigationItemKey; labelTranslationK
   { key: "stickies", labelTranslationKey: "sidebar.stickies" },
   { key: "your_work", labelTranslationKey: "sidebar.your_work" },
   { key: "drafts", labelTranslationKey: "drafts" },
+  { key: "work_item_templates", labelTranslationKey: "sidebar.work_item_templates" },
 ];
 
 function NavigationSection(props: { title: string; titleControl?: ReactNode; children: ReactNode }) {
@@ -149,8 +154,16 @@ export const CustomizeNavigationDialog = observer(function CustomizeNavigationDi
   // local state for limited projects count input
   const [projectCountInput, setProjectCountInput] = useState(projectPreferences.limitedProjectsCount.toString());
 
-  // Filter personal items by feature flags
-  const filteredPersonalItems = PERSONAL_ITEMS;
+  // guests do not see templates, so they have nothing to turn on
+  const canSeeTemplates = allowPermissions(
+    WORKSPACE_SIDEBAR_STATIC_NAVIGATION_ITEMS["work_item_templates"].access,
+    EUserPermissionsLevel.WORKSPACE,
+    workspaceSlug?.toString() || ""
+  );
+  const filteredPersonalItems = useMemo(
+    () => PERSONAL_ITEMS.filter((item) => item.key !== "work_item_templates" || canSeeTemplates),
+    [canSeeTemplates]
+  );
 
   // Filter workspace items by permissions and feature flags, then get pinned/unpinned items
   const workspaceItems = useMemo(() => {

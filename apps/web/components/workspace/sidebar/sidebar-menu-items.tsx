@@ -80,6 +80,11 @@ export const SidebarMenuItems = observer(function SidebarMenuItems() {
       });
     }
 
+    const templatesItem = WORKSPACE_SIDEBAR_STATIC_NAVIGATION_ITEMS["work_item_templates"];
+    if (personalPreferences.items.work_item_templates?.enabled && templatesItem) {
+      personalItems.push({ ...templatesItem, sort_order: personalPreferences.items.work_item_templates.sort_order });
+    }
+
     // Sort personal items by sort_order
     personalItems.sort((a, b) => a.sort_order - b.sort_order);
 

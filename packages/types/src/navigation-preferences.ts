@@ -4,7 +4,12 @@
  * See the LICENSE file for details.
  */
 
-export type TPersonalNavigationItemKey = "current_activity" | "stickies" | "your_work" | "drafts";
+export type TPersonalNavigationItemKey =
+  | "current_activity"
+  | "stickies"
+  | "your_work"
+  | "drafts"
+  | "work_item_templates";
 
 export interface TPersonalNavigationItem {
   key: TPersonalNavigationItemKey;
@@ -58,6 +63,7 @@ export const DEFAULT_PERSONAL_PREFERENCES: TPersonalNavigationPreferences = {
     stickies: { enabled: false, sort_order: 0 },
     your_work: { enabled: true, sort_order: 1 },
     drafts: { enabled: true, sort_order: 2 },
+    work_item_templates: { enabled: true, sort_order: 3 },
   },
 };
 
