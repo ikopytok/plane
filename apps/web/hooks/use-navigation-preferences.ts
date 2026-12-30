@@ -61,6 +61,14 @@ export const usePersonalNavigationPreferences = () => {
         enabled: storePreferences.drafts?.is_pinned ?? DEFAULT_PERSONAL_PREFERENCES.items.drafts.enabled,
         sort_order: storePreferences.drafts?.sort_order ?? DEFAULT_PERSONAL_PREFERENCES.items.drafts.sort_order,
       },
+      work_item_templates: {
+        enabled:
+          storePreferences.work_item_templates?.is_pinned ??
+          DEFAULT_PERSONAL_PREFERENCES.items.work_item_templates.enabled,
+        sort_order:
+          storePreferences.work_item_templates?.sort_order ??
+          DEFAULT_PERSONAL_PREFERENCES.items.work_item_templates.sort_order,
+      },
     };
 
     return {

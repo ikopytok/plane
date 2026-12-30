@@ -157,7 +157,7 @@ class TestCurrentActivityItem:
 
 @pytest.mark.contract
 class TestWorkItemTemplatesItem:
-    """The "Templates" item starts pinned, last in the workspace section."""
+    """The "Templates" item starts pinned, last among the personal items."""
 
     @pytest.mark.django_db
     def test_new_user_gets_it_pinned_last(self, session_client, workspace):
@@ -165,11 +165,11 @@ class TestWorkItemTemplatesItem:
         data = session_client.get(url).data
         assert data["work_item_templates"]["is_pinned"] is True
         last = data["work_item_templates"]["sort_order"]
-        assert all(last > data[key]["sort_order"] for key in ("views", "analytics", "archives"))
+        assert all(last > data[key]["sort_order"] for key in ("your_work", "drafts", "stickies"))
 
     @pytest.mark.django_db
     def test_existing_user_gets_it_below_their_order(self, session_client, create_user, workspace):
-        for key, order in (("views", 200000), ("analytics", 1), ("archives", 2)):
+        for key, order in (("your_work", 200000), ("drafts", 1), ("stickies", 2)):
             WorkspaceUserPreference.objects.create(
                 workspace=workspace, user=create_user, key=key, is_pinned=True, sort_order=order
             )
@@ -177,4 +177,4 @@ class TestWorkItemTemplatesItem:
         data = session_client.get(url).data
         assert data["work_item_templates"]["is_pinned"] is True
         assert data["work_item_templates"]["sort_order"] > 200000
-        assert data["analytics"]["sort_order"] == 1
+        assert data["drafts"]["sort_order"] == 1
